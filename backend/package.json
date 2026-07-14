@@ -9,6 +9,7 @@
     "start": "node dist/server.js"
   },
   "dependencies": {
+    "@prisma/adapter-mariadb": "^7.8.0",
     "@prisma/client": "7.3.0",
     "bcrypt": "6.0.0",
     "compression": "1.8.1",
