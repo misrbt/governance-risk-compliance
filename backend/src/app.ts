@@ -5,6 +5,7 @@ import compression from 'compression';
 import morgan from 'morgan';
 import cookieParser from 'cookie-parser';
 import { healthRouter } from './modules/health/health.routes.js';
+import { authRouter } from './modules/auth/auth.routes.js';
 import { errorHandler } from './middleware/errorHandler.js';
 
 export function createApp() {
@@ -23,6 +24,7 @@ export function createApp() {
   app.use(cookieParser());
 
   app.use('/api', healthRouter);
+  app.use('/api', authRouter);
 
   app.use(errorHandler);
 
