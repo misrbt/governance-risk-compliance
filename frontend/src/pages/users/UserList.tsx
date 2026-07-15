@@ -58,6 +58,7 @@ export function UserList() {
   }
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch-on-mount; setState happens after an await inside loadAll(), not synchronously in the effect body.
     void loadAll()
   }, [])
 

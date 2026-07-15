@@ -78,6 +78,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   )
 }
 
+// eslint-disable-next-line react-refresh/only-export-components -- useAuth is consumed by many components via this same file; splitting it out would require updating every import path for a purely cosmetic dev-experience rule.
 export function useAuth(): AuthContextValue {
   const ctx = useContext(AuthContext)
   if (!ctx) {
