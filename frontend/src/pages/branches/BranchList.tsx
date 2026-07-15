@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Badge, Button, Form, Modal, Table } from 'react-bootstrap'
 import { api } from '../../lib/api'
+import { getApiErrorMessage } from '../../lib/getApiErrorMessage'
 
 interface BranchRow {
   id: number
@@ -54,9 +55,7 @@ export function BranchList() {
       setShow(false)
       await load()
     } catch (err: unknown) {
-      const message =
-        (err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? 'Save failed'
-      setError(message)
+      setError(getApiErrorMessage(err))
     }
   }
 

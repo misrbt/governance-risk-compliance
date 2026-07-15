@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Badge, Button, Form, Modal, Table } from 'react-bootstrap'
 import { api } from '../../lib/api'
+import { getApiErrorMessage } from '../../lib/getApiErrorMessage'
 
 interface DepartmentRow {
   id: number
@@ -50,9 +51,7 @@ export function DepartmentList() {
       setShow(false)
       await load()
     } catch (err: unknown) {
-      const message =
-        (err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? 'Save failed'
-      setError(message)
+      setError(getApiErrorMessage(err))
     }
   }
 

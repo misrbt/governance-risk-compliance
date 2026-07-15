@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { Badge, Button, Form, Modal, Table } from 'react-bootstrap'
 import { api } from '../../lib/api'
+import { getApiErrorMessage } from '../../lib/getApiErrorMessage'
 
 interface UserRow {
   id: number
@@ -45,16 +46,16 @@ export function UserList() {
   const [error, setError] = useState<string | null>(null)
 
   async function loadAll(): Promise<void> {
-    const [usersRes, deptRes, branchRes, rolesRes] = await Promise.all([
+    const [usersRes, deptRes, branchRes, rolesRes] = await Promise.allSettled([
       api.get('/api/users'),
       api.get('/api/departments'),
       api.get('/api/branches'),
       api.get('/api/roles'),
     ])
-    setUsers(usersRes.data)
-    setDepartments(deptRes.data)
-    setBranches(branchRes.data)
-    setRoles(rolesRes.data)
+    setUsers(usersRes.status === 'fulfilled' ? usersRes.value.data : [])
+    setDepartments(deptRes.status === 'fulfilled' ? deptRes.value.data : [])
+    setBranches(branchRes.status === 'fulfilled' ? branchRes.value.data : [])
+    setRoles(rolesRes.status === 'fulfilled' ? rolesRes.value.data : [])
   }
 
   useEffect(() => {
@@ -108,9 +109,7 @@ export function UserList() {
       setShow(false)
       await loadAll()
     } catch (err: unknown) {
-      const message =
-        (err as { response?: { data?: { error?: string } } })?.response?.data?.error ?? 'Save failed'
-      setError(message)
+      setError(getApiErrorMessage(err))
     }
   }
 
