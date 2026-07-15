@@ -1,0 +1,107 @@
+import { useEffect, useState } from 'react'
+import { Button, Form, Table } from 'react-bootstrap'
+import { api } from '../../lib/api'
+
+interface Permission {
+  id: number
+  key: string
+  description: string | null
+}
+
+interface RolePermissionRow {
+  permission: Permission
+}
+
+interface RoleRow {
+  id: number
+  name: string
+  rolePermissions: RolePermissionRow[]
+}
+
+export function RolePermissions() {
+  const [roles, setRoles] = useState<RoleRow[]>([])
+  const [permissions, setPermissions] = useState<Permission[]>([])
+  const [selected, setSelected] = useState<Record<number, Set<number>>>({})
+  const [savingRoleId, setSavingRoleId] = useState<number | null>(null)
+
+  async function load(): Promise<void> {
+    const [rolesRes, permsRes] = await Promise.all([api.get('/api/roles'), api.get('/api/permissions')])
+    const rolesData: RoleRow[] = rolesRes.data
+    setRoles(rolesData)
+    setPermissions(permsRes.data)
+    const nextSelected: Record<number, Set<number>> = {}
+    for (const role of rolesData) {
+      nextSelected[role.id] = new Set(role.rolePermissions.map((rp) => rp.permission.id))
+    }
+    setSelected(nextSelected)
+  }
+
+  useEffect(() => {
+    void load()
+  }, [])
+
+  function toggle(roleId: number, permissionId: number): void {
+    setSelected((prev) => {
+      const next = new Set(prev[roleId])
+      if (next.has(permissionId)) {
+        next.delete(permissionId)
+      } else {
+        next.add(permissionId)
+      }
+      return { ...prev, [roleId]: next }
+    })
+  }
+
+  async function save(roleId: number): Promise<void> {
+    setSavingRoleId(roleId)
+    try {
+      await api.patch(`/api/roles/${roleId}/permissions`, {
+        permissionIds: Array.from(selected[roleId] ?? []),
+      })
+      await load()
+    } finally {
+      setSavingRoleId(null)
+    }
+  }
+
+  return (
+    <div>
+      <h3 className="mb-3">Roles &amp; Permissions</h3>
+      <Table bordered responsive>
+        <thead>
+          <tr>
+            <th>Permission</th>
+            {roles.map((role) => (
+              <th key={role.id} className="text-center">
+                {role.name}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {permissions.map((permission) => (
+            <tr key={permission.id}>
+              <td>{permission.key}</td>
+              {roles.map((role) => (
+                <td key={role.id} className="text-center">
+                  <Form.Check
+                    type="checkbox"
+                    checked={selected[role.id]?.has(permission.id) ?? false}
+                    onChange={() => toggle(role.id, permission.id)}
+                  />
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </Table>
+      <div className="d-flex gap-2">
+        {roles.map((role) => (
+          <Button key={role.id} size="sm" disabled={savingRoleId === role.id} onClick={() => void save(role.id)}>
+            Save {role.name}
+          </Button>
+        ))}
+      </div>
+    </div>
+  )
+}
