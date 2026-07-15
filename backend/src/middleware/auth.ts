@@ -10,9 +10,10 @@ export function verifyJwt(
   res: Response,
   next: NextFunction
 ): void {
+  const cookieToken = req.cookies?.token as string | undefined;
   const header = req.headers.authorization;
   const bearerToken = header?.startsWith('Bearer ') ? header.slice(7) : undefined;
-  const token = bearerToken ?? (req.cookies?.token as string | undefined);
+  const token = cookieToken ?? bearerToken;
 
   if (!token) {
     res.status(401).json({ error: 'Missing authentication token' });
@@ -25,4 +26,11 @@ export function verifyJwt(
   } catch {
     res.status(401).json({ error: 'Invalid or expired token' });
   }
+}
+
+export function getAuthUserId(req: AuthenticatedRequest): number {
+  if (typeof req.user !== 'object' || req.user === null) {
+    throw new Error('getAuthUserId called without a verified request');
+  }
+  return Number(req.user.sub);
 }
