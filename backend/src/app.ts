@@ -9,6 +9,7 @@ import { authRouter } from './modules/auth/auth.routes.js';
 import { usersRouter } from './modules/users/users.routes.js';
 import { departmentsRouter } from './modules/departments/departments.routes.js';
 import { branchesRouter } from './modules/branches/branches.routes.js';
+import { rolesRouter } from './modules/roles/roles.routes.js';
 import { errorHandler } from './middleware/errorHandler.js';
 
 export function createApp() {
@@ -31,6 +32,7 @@ export function createApp() {
   app.use('/api', usersRouter);
   app.use('/api', departmentsRouter);
   app.use('/api', branchesRouter);
+  app.use('/api', rolesRouter);
 
   app.use(errorHandler);
 
