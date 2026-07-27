@@ -10,7 +10,7 @@
 
 ## Global Constraints
 
-- No git repository exists in this project (confirmed, and the user explicitly chose to skip `git init` for now). **Every task below omits git add/commit steps** — a task's last step is its verification command, not a commit.
+- Git was initialized after this plan was originally written, with one baseline commit (`Initialize repository with existing frontend scaffold and scaffold design docs`) containing the pre-existing frontend template files and the spec/plan docs. **Each task should end with its own commit** covering only that task's files, after its verification step passes — task steps below don't spell out a commit step individually, but one is expected per task per the standard implementer workflow.
 - No domain modules (users, risks, policies, audits) are in scope. Do not add Prisma models, auth routes, or business logic beyond the stubs specified here.
 - No automated test framework (Vitest/Jest) is being installed — verification is manual/smoke-level per the design spec (`docs/superpowers/specs/2026-07-14-project-scaffold-design.md`, section 4).
 - MySQL target: local server at `127.0.0.1:3306`, user `root`, password `@Abc_123` (reused from `loan-system/backend/.env`), new database `grc_system_db`.
