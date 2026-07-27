@@ -5,8 +5,12 @@ import * as rolesController from './roles.controller.js';
 
 export const rolesRouter = Router();
 
-rolesRouter.use(verifyJwt, requirePermission('system.admin'));
+rolesRouter.use(verifyJwt);
 
-rolesRouter.get('/roles', rolesController.list);
-rolesRouter.get('/permissions', rolesController.listPermissions);
-rolesRouter.patch('/roles/:id/permissions', rolesController.updatePermissions);
+rolesRouter.get('/roles', requirePermission('system.admin'), rolesController.list);
+rolesRouter.get('/permissions', requirePermission('system.admin'), rolesController.listPermissions);
+rolesRouter.patch(
+  '/roles/:id/permissions',
+  requirePermission('system.admin'),
+  rolesController.updatePermissions
+);

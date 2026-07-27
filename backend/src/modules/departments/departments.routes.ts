@@ -5,8 +5,8 @@ import * as departmentsController from './departments.controller.js';
 
 export const departmentsRouter = Router();
 
-departmentsRouter.use(verifyJwt, requirePermission('users.manage'));
+departmentsRouter.use(verifyJwt);
 
 departmentsRouter.get('/departments', departmentsController.list);
-departmentsRouter.post('/departments', departmentsController.create);
-departmentsRouter.patch('/departments/:id', departmentsController.update);
+departmentsRouter.post('/departments', requirePermission('users.manage'), departmentsController.create);
+departmentsRouter.patch('/departments/:id', requirePermission('users.manage'), departmentsController.update);

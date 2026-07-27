@@ -11,6 +11,7 @@ interface NavItem {
 
 const NAV_ITEMS: NavItem[] = [
   { to: '/dashboard', label: 'Dashboard' },
+  { to: '/policies', label: 'Policies', permission: 'policies.view' },
   { to: '/users', label: 'Users', permission: 'users.manage' },
   { to: '/departments', label: 'Departments', permission: 'users.manage' },
   { to: '/branches', label: 'Branches', permission: 'branches.manage' },

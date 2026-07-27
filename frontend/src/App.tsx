@@ -9,6 +9,9 @@ import { UserList } from './pages/users/UserList'
 import { DepartmentList } from './pages/departments/DepartmentList'
 import { BranchList } from './pages/branches/BranchList'
 import { RolePermissions } from './pages/roles/RolePermissions'
+import { PolicyList } from './pages/policies/PolicyList'
+import { PolicyForm } from './pages/policies/PolicyForm'
+import { PolicyDetail } from './pages/policies/PolicyDetail'
 
 function App() {
   return (
@@ -27,6 +30,10 @@ function App() {
             <Route index element={<Navigate to="/dashboard" replace />} />
             <Route path="dashboard" element={<Dashboard />} />
             <Route path="change-password" element={<ChangePassword />} />
+            <Route path="policies" element={<PolicyList />} />
+            <Route path="policies/new" element={<PolicyForm />} />
+            <Route path="policies/:id" element={<PolicyDetail />} />
+            <Route path="policies/:id/edit" element={<PolicyForm />} />
             <Route path="users" element={<UserList />} />
             <Route path="departments" element={<DepartmentList />} />
             <Route path="branches" element={<BranchList />} />

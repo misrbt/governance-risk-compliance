@@ -5,10 +5,10 @@ import * as usersController from './users.controller.js';
 
 export const usersRouter = Router();
 
-usersRouter.use(verifyJwt, requirePermission('users.manage'));
+usersRouter.use(verifyJwt);
 
-usersRouter.get('/users', usersController.list);
-usersRouter.post('/users', usersController.create);
-usersRouter.get('/users/:id', usersController.getOne);
-usersRouter.patch('/users/:id', usersController.update);
-usersRouter.patch('/users/:id/status', usersController.updateStatus);
+usersRouter.get('/users', requirePermission('users.manage'), usersController.list);
+usersRouter.post('/users', requirePermission('users.manage'), usersController.create);
+usersRouter.get('/users/:id', requirePermission('users.manage'), usersController.getOne);
+usersRouter.patch('/users/:id', requirePermission('users.manage'), usersController.update);
+usersRouter.patch('/users/:id/status', requirePermission('users.manage'), usersController.updateStatus);

@@ -11,6 +11,23 @@ enum Status {
   INACTIVE
 }
 
+enum PolicyType {
+  POLICY
+  MEMORANDUM
+  CIRCULAR
+}
+
+enum PolicyStatus {
+  DRAFT
+  PUBLISHED
+  ARCHIVED
+}
+
+enum PolicyTargetScope {
+  ALL
+  SPECIFIC
+}
+
 model Department {
   id        Int      @id @default(autoincrement())
   name      String   @unique
@@ -18,7 +35,8 @@ model Department {
   createdAt DateTime @default(now())
   updatedAt DateTime @updatedAt
 
-  users User[]
+  users         User[]
+  policyTargets PolicyTarget[]
 
   @@map("departments")
 }
@@ -32,7 +50,8 @@ model Branch {
   createdAt  DateTime @default(now())
   updatedAt  DateTime @updatedAt
 
-  users User[]
+  users         User[]
+  policyTargets PolicyTarget[]
 
   @@map("branches")
 }
@@ -90,7 +109,75 @@ model User {
   role       Role       @relation(fields: [roleId], references: [id])
   auditLogs  AuditLog[]
 
+  createdPolicies         Policy[]                @relation("PolicyCreatedBy")
+  policyAcknowledgements  PolicyAcknowledgement[]
+
   @@map("users")
+}
+
+model Policy {
+  id          Int               @id @default(autoincrement())
+  title       String
+  description String            @db.Text
+  type        PolicyType
+  category    String?
+  version     Int               @default(1)
+  groupId     Int
+  status      PolicyStatus      @default(DRAFT)
+  targetScope PolicyTargetScope @default(ALL)
+  createdById Int
+  publishedAt DateTime?
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+
+  createdBy        User                    @relation("PolicyCreatedBy", fields: [createdById], references: [id])
+  targets          PolicyTarget[]
+  attachments      PolicyAttachment[]
+  acknowledgements PolicyAcknowledgement[]
+
+  @@index([groupId])
+  @@index([status])
+  @@map("policies")
+}
+
+model PolicyTarget {
+  id           Int  @id @default(autoincrement())
+  policyId     Int
+  departmentId Int?
+  branchId     Int?
+
+  policy     Policy      @relation(fields: [policyId], references: [id], onDelete: Cascade)
+  department Department? @relation(fields: [departmentId], references: [id])
+  branch     Branch?     @relation(fields: [branchId], references: [id])
+
+  @@map("policy_targets")
+}
+
+model PolicyAttachment {
+  id         Int      @id @default(autoincrement())
+  policyId   Int
+  fileName   String
+  fileUrl    String
+  fileSize   Int?
+  mimeType   String?
+  uploadedAt DateTime @default(now())
+
+  policy Policy @relation(fields: [policyId], references: [id], onDelete: Cascade)
+
+  @@map("policy_attachments")
+}
+
+model PolicyAcknowledgement {
+  id             Int      @id @default(autoincrement())
+  policyId       Int
+  userId         Int
+  acknowledgedAt DateTime @default(now())
+
+  policy Policy @relation(fields: [policyId], references: [id], onDelete: Cascade)
+  user   User   @relation(fields: [userId], references: [id])
+
+  @@unique([policyId, userId])
+  @@map("policy_acknowledgements")
 }
 
 model AuditLog {

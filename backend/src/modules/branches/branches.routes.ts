@@ -5,8 +5,8 @@ import * as branchesController from './branches.controller.js';
 
 export const branchesRouter = Router();
 
-branchesRouter.use(verifyJwt, requirePermission('branches.manage'));
+branchesRouter.use(verifyJwt);
 
 branchesRouter.get('/branches', branchesController.list);
-branchesRouter.post('/branches', branchesController.create);
-branchesRouter.patch('/branches/:id', branchesController.update);
+branchesRouter.post('/branches', requirePermission('branches.manage'), branchesController.create);
+branchesRouter.patch('/branches/:id', requirePermission('branches.manage'), branchesController.update);
