@@ -11,6 +11,9 @@ const PERMISSION_KEYS = [
   'policies.create',
   'policies.edit',
   'policies.upload_document',
+  'policies.publish',
+  'policies.delete',
+  'policies.acknowledge',
   'findings.create',
   'findings.edit_own',
   'findings.view.audit',
@@ -31,6 +34,10 @@ const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
   Audit: [
     'policies.view',
     'policies.create',
+    'policies.edit',
+    'policies.upload_document',
+    'policies.publish',
+    'policies.delete',
     'findings.create',
     'findings.edit_own',
     'findings.view.audit',
@@ -42,6 +49,10 @@ const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
   Compliance: [
     'policies.view',
     'policies.create',
+    'policies.edit',
+    'policies.upload_document',
+    'policies.publish',
+    'policies.delete',
     'findings.create',
     'findings.edit_own',
     'findings.view.audit',
@@ -51,7 +62,7 @@ const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'reports.view',
     'reports.export',
   ],
-  Users: ['findings.submit_response'],
+  Users: ['policies.view', 'policies.acknowledge', 'findings.submit_response'],
 };
 
 async function main(): Promise<void> {
