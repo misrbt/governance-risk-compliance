@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Button, Form, Table } from 'react-bootstrap'
+import { PageHeader } from '../../components/PageHeader'
 import { api } from '../../lib/api'
 
 interface Permission {
@@ -66,7 +67,7 @@ export function RolePermissions() {
 
   return (
     <div>
-      <h3 className="mb-3">Roles &amp; Permissions</h3>
+      <PageHeader title="Roles & Permissions" />
       <Table bordered responsive>
         <thead>
           <tr>

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Badge, Button, Form, Modal, Table } from 'react-bootstrap'
+import { PageHeader } from '../../components/PageHeader'
 import { api } from '../../lib/api'
 import { getApiErrorMessage } from '../../lib/getApiErrorMessage'
 
@@ -67,10 +68,7 @@ export function BranchList() {
 
   return (
     <div>
-      <div className="d-flex justify-content-between align-items-center mb-3">
-        <h3>Branches</h3>
-        <Button onClick={openCreate}>Add Branch</Button>
-      </div>
+      <PageHeader title="Branches" action={<Button onClick={openCreate}>Add Branch</Button>} />
       <Table striped bordered hover>
         <thead>
           <tr>

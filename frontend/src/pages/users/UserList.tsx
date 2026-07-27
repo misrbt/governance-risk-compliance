@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import { Badge, Button, Form, Modal, Table } from 'react-bootstrap'
+import { PageHeader } from '../../components/PageHeader'
 import { api } from '../../lib/api'
 import { getApiErrorMessage } from '../../lib/getApiErrorMessage'
 
@@ -121,10 +122,7 @@ export function UserList() {
 
   return (
     <div>
-      <div className="d-flex justify-content-between align-items-center mb-3">
-        <h3>Users</h3>
-        <Button onClick={openCreate}>Add User</Button>
-      </div>
+      <PageHeader title="Users" action={<Button onClick={openCreate}>Add User</Button>} />
       <Table striped bordered hover>
         <thead>
           <tr>
