@@ -27,8 +27,8 @@ const PERMISSION_KEYS = [
 ] as const;
 
 const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
-  'System Administrator': PERMISSION_KEYS,
-  'Audit Officer': [
+  Admin: PERMISSION_KEYS,
+  Audit: [
     'policies.view',
     'policies.create',
     'findings.create',
@@ -39,7 +39,7 @@ const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'reports.view',
     'reports.export',
   ],
-  'Compliance Officer': [
+  Compliance: [
     'policies.view',
     'policies.create',
     'findings.create',
@@ -51,7 +51,7 @@ const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'reports.view',
     'reports.export',
   ],
-  'Branch Personnel': ['findings.submit_response'],
+  Users: ['findings.submit_response'],
 };
 
 async function main(): Promise<void> {
@@ -81,7 +81,7 @@ async function main(): Promise<void> {
     }
   }
 
-  const adminRole = await prisma.role.findUniqueOrThrow({ where: { name: 'System Administrator' } });
+  const adminRole = await prisma.role.findUniqueOrThrow({ where: { name: 'Admin' } });
   const passwordHash = await hashPassword('Admin@12345');
   await prisma.user.upsert({
     where: { email: 'admin@grc.local' },

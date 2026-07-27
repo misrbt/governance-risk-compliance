@@ -214,7 +214,7 @@ export function UserList() {
             </Form.Select>
           </Form.Group>
           <Form.Group className="mb-2">
-            <Form.Label>Branch (required for Branch Personnel)</Form.Label>
+            <Form.Label>Branch (required for Users role)</Form.Label>
             <Form.Select value={form.branchId} onChange={(e) => setForm({ ...form, branchId: e.target.value })}>
               <option value="">None</option>
               {branches.map((b) => (

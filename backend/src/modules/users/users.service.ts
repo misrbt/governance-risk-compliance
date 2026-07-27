@@ -3,7 +3,7 @@ import { hashPassword } from '../../utils/password.js';
 import { logAction } from '../audit/audit.service.js';
 import type { CreateUserInput, UpdateUserInput, UpdateStatusInput } from './users.schema.js';
 
-const BRANCH_PERSONNEL_ROLE = 'Branch Personnel';
+const BRANCH_PERSONNEL_ROLE = 'Users';
 
 export class UserServiceError extends Error {
   status: number;
@@ -16,7 +16,7 @@ export class UserServiceError extends Error {
 async function assertBranchRequirement(roleId: number, branchId: number | null): Promise<void> {
   const role = await prisma.role.findUniqueOrThrow({ where: { id: roleId } });
   if (role.name === BRANCH_PERSONNEL_ROLE && !branchId) {
-    throw new UserServiceError('Branch is required for the Branch Personnel role', 400);
+    throw new UserServiceError('Branch is required for the Users role', 400);
   }
 }
 
