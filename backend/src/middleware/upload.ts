@@ -44,3 +44,30 @@ export const uploadPolicyAttachment = multer({
     cb(null, true);
   },
 });
+
+export const FINDING_UPLOAD_ROOT = path.join(BACKEND_ROOT, 'uploads', 'findings');
+
+const findingStorage = multer.diskStorage({
+  destination(req, _file, cb) {
+    const findingId = String(req.params.id);
+    const responseId = String(req.params.responseId);
+    const dir = path.join(FINDING_UPLOAD_ROOT, findingId, responseId);
+    fs.mkdirSync(dir, { recursive: true });
+    cb(null, dir);
+  },
+  filename(_req, file, cb) {
+    cb(null, `${randomUUID()}-${file.originalname}`);
+  },
+});
+
+export const uploadFindingAttachment = multer({
+  storage: findingStorage,
+  limits: { fileSize: MAX_FILE_SIZE_BYTES },
+  fileFilter(_req, file, cb) {
+    if (!ALLOWED_MIME_TYPES.has(file.mimetype)) {
+      cb(new Error('Unsupported file type'));
+      return;
+    }
+    cb(null, true);
+  },
+});
