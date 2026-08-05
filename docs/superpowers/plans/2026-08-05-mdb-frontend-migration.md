@@ -210,6 +210,7 @@ git commit -m "Task 1: MDB theme variables and CSS import swap"
 
 **Files:**
 - Modify: `frontend/src/components/UserMenu.tsx`
+- Modify: `frontend/src/theme.css` (one selector fix — see Step 1b)
 
 **Interfaces:**
 - Consumes: `useAuth()` (unchanged), `useNavigate()` (unchanged). MDB components from `mdb-react-ui-kit`: `MDBDropdown`, `MDBDropdownToggle`, `MDBDropdownMenu`, `MDBDropdownItem` — type defs at `frontend/node_modules/mdb-react-ui-kit/dist/types/free/components/Dropdown/{Dropdown,DropdownToggle,DropdownMenu,DropdownItem}/types.d.ts` if a prop error appears.
@@ -266,6 +267,41 @@ export function UserMenu() {
 
 `MDBDropdown` manages its own open/closed state uncontrolled (no `isOpen` prop passed) — clicking `MDBDropdownToggle` opens/closes it automatically, matching `react-bootstrap`'s default uncontrolled `<Dropdown>` behavior this replaces. `responsive="end"` on `MDBDropdownMenu` right-aligns the menu (equivalent to the original `<Dropdown align="end">`), since the toggle sits at the far right of the topbar.
 
+- [ ] **Step 1b: Fix `theme.css`'s `.grc-user-menu-toggle` selector — it silently stopped matching**
+
+Discovered by loading the app in a browser after Step 1: the toggle rendered as an unstyled, boxy native `<button>` (default border/background/block padding) instead of the intended borderless inline-flex pill. Cause: `theme.css` styles this element with the compound selector `.grc-user-menu-toggle.btn.btn-link` — the `.btn`/`.btn-link` classes were added automatically by `react-bootstrap`'s `<Dropdown.Toggle variant="link">`, which no longer exists in this file. `MDBDropdownToggle` does not add `.btn`/`.btn-link` classes (it isn't a `Button`-family component), so the compound selector now matches nothing, and the flex layout, gap, padding, and `text-decoration: none` all silently stopped applying — with no build error, since this is a pure CSS specificity/selector-matching issue, invisible to `tsc`/`eslint`.
+
+In `frontend/src/theme.css`, find:
+
+```css
+.grc-user-menu-toggle.btn.btn-link {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  text-decoration: none;
+  color: inherit;
+  padding: 0.25rem 0.5rem;
+}
+```
+
+Replace with:
+
+```css
+.grc-user-menu-toggle {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  text-decoration: none;
+  color: inherit;
+  padding: 0.25rem 0.5rem;
+  border: none;
+  background: none;
+  cursor: pointer;
+}
+```
+
+Dropping the `.btn.btn-link` requirement makes the selector match the plain `<button className="grc-user-menu-toggle">` `MDBDropdownToggle` renders; `border: none; background: none; cursor: pointer` replace the button-chrome reset that `.btn-link` used to provide for free.
+
 - [ ] **Step 2: Type-check, lint, and build**
 
 ```bash
@@ -289,7 +325,7 @@ Log in, click the user avatar/name in the topbar. Confirm: the dropdown opens sh
 - [ ] **Step 4: Commit**
 
 ```bash
-git add frontend/src/components/UserMenu.tsx
+git add frontend/src/components/UserMenu.tsx frontend/src/theme.css
 git commit -m "Task 2: UserMenu MDB dropdown conversion"
 ```
 
