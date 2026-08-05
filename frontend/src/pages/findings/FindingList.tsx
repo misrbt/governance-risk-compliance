@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Badge, Form, Table } from 'react-bootstrap'
+import { MDBBadge, MDBBtn, MDBInput, MDBTable, MDBTableBody, MDBTableHead } from 'mdb-react-ui-kit'
 import { Link } from 'react-router-dom'
 import { PageHeader } from '../../components/PageHeader'
 import { api } from '../../lib/api'
 import { useAuth } from '../../lib/auth-context'
 import type { Finding, FindingStatus } from './types'
 
-const STATUS_VARIANT: Record<FindingStatus, string> = {
+type MDBBadgeColor = 'primary' | 'secondary' | 'success' | 'danger' | 'warning' | 'info' | 'light' | 'dark' | 'white' | 'transparent'
+
+const STATUS_COLOR: Record<FindingStatus, MDBBadgeColor> = {
   PENDING: 'warning',
   COMPLIED: 'info',
   VERIFIED_COMPLIANCE: 'success',
@@ -44,35 +46,38 @@ export function FindingList() {
         subtitle="Audit and Compliance findings monitoring"
         action={
           permissions.includes('findings.create') ? (
-            <Link to="/findings/new" className="btn btn-primary">
+            <MDBBtn tag={Link} to="/findings/new">
               New Finding
-            </Link>
+            </MDBBtn>
           ) : undefined
         }
       />
 
       <div className="d-flex gap-3 mb-3 flex-wrap align-items-end">
-        <Form.Group>
-          <Form.Label className="mb-1">Status</Form.Label>
-          <Form.Select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value as FindingStatus | 'ALL')}>
+        <div>
+          <label className="form-label mb-1">Status</label>
+          <select
+            className="form-select"
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value as FindingStatus | 'ALL')}
+          >
             <option value="ALL">All statuses</option>
             <option value="PENDING">Pending</option>
             <option value="COMPLIED">Complied</option>
             <option value="VERIFIED_COMPLIANCE">Verified Compliance</option>
-          </Form.Select>
-        </Form.Group>
-        <Form.Group style={{ minWidth: '220px' }}>
-          <Form.Label className="mb-1">Branch</Form.Label>
-          <Form.Control
-            placeholder="Branch name"
-            value={branchFilter}
-            onChange={(e) => setBranchFilter(e.target.value)}
-          />
-        </Form.Group>
+          </select>
+        </div>
+        <MDBInput
+          style={{ minWidth: '220px' }}
+          label="Branch"
+          placeholder="Branch name"
+          value={branchFilter}
+          onChange={(e) => setBranchFilter(e.target.value)}
+        />
       </div>
 
-      <Table striped bordered hover>
-        <thead>
+      <MDBTable striped bordered hover>
+        <MDBTableHead>
           <tr>
             <th>Code</th>
             <th>Branch</th>
@@ -82,8 +87,8 @@ export function FindingList() {
             <th>Deadline</th>
             <th></th>
           </tr>
-        </thead>
-        <tbody>
+        </MDBTableHead>
+        <MDBTableBody>
           {filtered.map((finding) => (
             <tr key={finding.id}>
               <td>{finding.code}</td>
@@ -91,13 +96,13 @@ export function FindingList() {
               <td>{finding.personnel.fullName}</td>
               <td>{finding.ownerTeam}</td>
               <td>
-                <Badge bg={STATUS_VARIANT[finding.status]}>{finding.status.replace('_', ' ')}</Badge>
+                <MDBBadge color={STATUS_COLOR[finding.status]}>{finding.status.replace('_', ' ')}</MDBBadge>
               </td>
               <td>{new Date(finding.deadline).toLocaleDateString()}</td>
               <td>
-                <Link to={`/findings/${finding.id}`} className="btn btn-sm btn-outline-primary">
+                <MDBBtn tag={Link} to={`/findings/${finding.id}`} size="sm" color="primary" outline>
                   View
-                </Link>
+                </MDBBtn>
               </td>
             </tr>
           ))}
@@ -108,8 +113,8 @@ export function FindingList() {
               </td>
             </tr>
           )}
-        </tbody>
-      </Table>
+        </MDBTableBody>
+      </MDBTable>
     </div>
   )
 }
