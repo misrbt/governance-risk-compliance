@@ -768,6 +768,7 @@ export function UserList() {
   }
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch-on-mount; setState happens after an await inside loadAll(), not synchronously in the effect body.
     void loadAll()
   }, [])
 
@@ -974,7 +975,7 @@ Notes on this conversion (apply the same reasoning to every later Table/Modal/Ba
 - `MDBModal` is controlled via `open`/`onClose`, not `show`/`onHide`. The five-component nesting (`MDBModal > MDBModalDialog > MDBModalContent > MDBModalHeader/MDBModalBody/MDBModalFooter`) replaces the single `<Modal show onHide>` wrapper. The close (×) button is manual plain-HTML Bootstrap markup (`<button className="btn-close">`) placed inside `MDBModalHeader`, since there's no `closeButton` prop.
 - `Form.Group`/`Form.Label`/`Form.Control` for a plain text/password field collapses into one `MDBInput` with a `label` prop. `Form.Select` becomes a plain `<select className="form-select">` with a plain `<label className="form-label">` above it (no MDB `Select` component exists in the free tier).
 - The inline `{error && <div className="alert alert-danger">{error}</div>}` inside the modal body was already plain Bootstrap-class markup before this conversion (not a `react-bootstrap` `<Alert>`) — it is untouched.
-- The `eslint-disable-next-line react-hooks/set-state-in-effect` comment on the fetch-on-mount effect is dropped, with no replacement comment. Same dead-directive reasoning established during the Findings Monitoring phase — the rule doesn't fire when `setState` happens inside an async helper called from the effect, not synchronously in the effect body — so the suppression was always unnecessary. Do NOT add a `react-hooks/exhaustive-deps` disable in its place either: the empty-dependency-array `useEffect(() => { void load() }, [])` pattern already exists uncommented in this project's own merged, lint-clean code (`PolicyList.tsx`, `FindingList.tsx`, `PolicyDetail.tsx` before their own conversion tasks in this plan) — this project's ESLint configuration does not flag it. Verify with `npx eslint .` in Step 2 that this file produces zero warnings of its own.
+- **Correction, found by actually running `npx eslint .` rather than assuming from precedent:** the `eslint-disable-next-line react-hooks/set-state-in-effect` comment on `loadAll`'s fetch-on-mount effect must be KEPT, not dropped. This file's `loadAll` differs from `PolicyList.tsx`/`FindingList.tsx`'s single-`await`-then-single-`setState` `load()` pattern (which genuinely doesn't need the disable, confirmed by that pattern lint-passing uncommented elsewhere in this plan) — `loadAll` uses `Promise.allSettled([...])` followed by four separate `setState` calls, and that shape does trip the rule for real (`npx eslint .` reports it as an **error**, not a warning, if the comment is removed: "Calling setState synchronously within an effect can trigger cascading renders"). Keep the comment exactly as it was in the original file, unchanged. Treat "does this specific effect actually need the disable" as a per-file empirical question — verify with `npx eslint .` after writing each task's effect, don't assume a prior task's file with superficially similar code generalizes.
 
 - [ ] **Step 2: Type-check, lint, and build**
 

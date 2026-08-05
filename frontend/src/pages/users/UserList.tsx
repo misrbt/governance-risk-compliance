@@ -1,5 +1,19 @@
 import { useEffect, useState } from 'react'
-import { Badge, Button, Form, Modal, Table } from 'react-bootstrap'
+import {
+  MDBBadge,
+  MDBBtn,
+  MDBInput,
+  MDBModal,
+  MDBModalBody,
+  MDBModalContent,
+  MDBModalDialog,
+  MDBModalFooter,
+  MDBModalHeader,
+  MDBModalTitle,
+  MDBTable,
+  MDBTableBody,
+  MDBTableHead,
+} from 'mdb-react-ui-kit'
 import { PageHeader } from '../../components/PageHeader'
 import { api } from '../../lib/api'
 import { getApiErrorMessage } from '../../lib/getApiErrorMessage'
@@ -122,9 +136,9 @@ export function UserList() {
 
   return (
     <div>
-      <PageHeader title="Users" action={<Button onClick={openCreate}>Add User</Button>} />
-      <Table striped bordered hover>
-        <thead>
+      <PageHeader title="Users" action={<MDBBtn onClick={openCreate}>Add User</MDBBtn>} />
+      <MDBTable striped bordered hover>
+        <MDBTableHead>
           <tr>
             <th>Name</th>
             <th>Email</th>
@@ -135,8 +149,8 @@ export function UserList() {
             <th>Status</th>
             <th></th>
           </tr>
-        </thead>
-        <tbody>
+        </MDBTableHead>
+        <MDBTableBody>
           {users.map((user) => (
             <tr key={user.id}>
               <td>{user.fullName}</td>
@@ -146,92 +160,115 @@ export function UserList() {
               <td>{user.branch?.branchName ?? '—'}</td>
               <td>{user.role.name}</td>
               <td>
-                <Badge bg={user.status === 'ACTIVE' ? 'success' : 'secondary'}>{user.status}</Badge>
+                <MDBBadge color={user.status === 'ACTIVE' ? 'success' : 'secondary'}>{user.status}</MDBBadge>
               </td>
               <td>
-                <Button size="sm" variant="outline-primary" className="me-2" onClick={() => openEdit(user)}>
+                <MDBBtn size="sm" color="primary" outline className="me-2" onClick={() => openEdit(user)}>
                   Edit
-                </Button>
-                <Button size="sm" variant="outline-danger" onClick={() => void toggleStatus(user)}>
+                </MDBBtn>
+                <MDBBtn size="sm" color="danger" outline onClick={() => void toggleStatus(user)}>
                   {user.status === 'ACTIVE' ? 'Deactivate' : 'Activate'}
-                </Button>
+                </MDBBtn>
               </td>
             </tr>
           ))}
-        </tbody>
-      </Table>
+        </MDBTableBody>
+      </MDBTable>
 
-      <Modal show={show} onHide={() => setShow(false)}>
-        <Modal.Header closeButton>
-          <Modal.Title>{editing ? 'Edit User' : 'Add User'}</Modal.Title>
-        </Modal.Header>
-        <Modal.Body>
-          {error && <div className="alert alert-danger">{error}</div>}
-          <Form.Group className="mb-2">
-            <Form.Label>Full name</Form.Label>
-            <Form.Control value={form.fullName} onChange={(e) => setForm({ ...form, fullName: e.target.value })} />
-          </Form.Group>
-          <Form.Group className="mb-2">
-            <Form.Label>Email</Form.Label>
-            <Form.Control
-              type="email"
-              value={form.email}
-              onChange={(e) => setForm({ ...form, email: e.target.value })}
-            />
-          </Form.Group>
-          <Form.Group className="mb-2">
-            <Form.Label>{editing ? 'New password (leave blank to keep current)' : 'Password'}</Form.Label>
-            <Form.Control
-              type="password"
-              value={form.password}
-              onChange={(e) => setForm({ ...form, password: e.target.value })}
-            />
-          </Form.Group>
-          <Form.Group className="mb-2">
-            <Form.Label>Position</Form.Label>
-            <Form.Control value={form.position} onChange={(e) => setForm({ ...form, position: e.target.value })} />
-          </Form.Group>
-          <Form.Group className="mb-2">
-            <Form.Label>Department</Form.Label>
-            <Form.Select value={form.departmentId} onChange={(e) => setForm({ ...form, departmentId: e.target.value })}>
-              <option value="">Select…</option>
-              {departments.map((d) => (
-                <option key={d.id} value={d.id}>
-                  {d.name}
-                </option>
-              ))}
-            </Form.Select>
-          </Form.Group>
-          <Form.Group className="mb-2">
-            <Form.Label>Role</Form.Label>
-            <Form.Select value={form.roleId} onChange={(e) => setForm({ ...form, roleId: e.target.value })}>
-              <option value="">Select…</option>
-              {roles.map((r) => (
-                <option key={r.id} value={r.id}>
-                  {r.name}
-                </option>
-              ))}
-            </Form.Select>
-          </Form.Group>
-          <Form.Group className="mb-2">
-            <Form.Label>Branch (required for Users role)</Form.Label>
-            <Form.Select value={form.branchId} onChange={(e) => setForm({ ...form, branchId: e.target.value })}>
-              <option value="">None</option>
-              {branches.map((b) => (
-                <option key={b.id} value={b.id}>
-                  {b.branchName}
-                </option>
-              ))}
-            </Form.Select>
-          </Form.Group>
-        </Modal.Body>
-        <Modal.Footer>
-          <Button variant="secondary" onClick={() => setShow(false)}>
-            Cancel
-          </Button>
-          <Button onClick={() => void handleSubmit()}>Save</Button>
-        </Modal.Footer>
-      </Modal>
+      <MDBModal open={show} onClose={() => setShow(false)} tabIndex="-1">
+        <MDBModalDialog>
+          <MDBModalContent>
+            <MDBModalHeader>
+              <MDBModalTitle>{editing ? 'Edit User' : 'Add User'}</MDBModalTitle>
+              <button type="button" className="btn-close" aria-label="Close" onClick={() => setShow(false)}></button>
+            </MDBModalHeader>
+            <MDBModalBody>
+              {error && (
+                <div className="alert alert-danger" role="alert">
+                  {error}
+                </div>
+              )}
+              <MDBInput
+                className="mb-2"
+                label="Full name"
+                value={form.fullName}
+                onChange={(e) => setForm({ ...form, fullName: e.target.value })}
+              />
+              <MDBInput
+                className="mb-2"
+                type="email"
+                label="Email"
+                value={form.email}
+                onChange={(e) => setForm({ ...form, email: e.target.value })}
+              />
+              <MDBInput
+                className="mb-2"
+                type="password"
+                label={editing ? 'New password (leave blank to keep current)' : 'Password'}
+                value={form.password}
+                onChange={(e) => setForm({ ...form, password: e.target.value })}
+              />
+              <MDBInput
+                className="mb-2"
+                label="Position"
+                value={form.position}
+                onChange={(e) => setForm({ ...form, position: e.target.value })}
+              />
+              <div className="mb-2">
+                <label className="form-label">Department</label>
+                <select
+                  className="form-select"
+                  value={form.departmentId}
+                  onChange={(e) => setForm({ ...form, departmentId: e.target.value })}
+                >
+                  <option value="">Select…</option>
+                  {departments.map((d) => (
+                    <option key={d.id} value={d.id}>
+                      {d.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="mb-2">
+                <label className="form-label">Role</label>
+                <select
+                  className="form-select"
+                  value={form.roleId}
+                  onChange={(e) => setForm({ ...form, roleId: e.target.value })}
+                >
+                  <option value="">Select…</option>
+                  {roles.map((r) => (
+                    <option key={r.id} value={r.id}>
+                      {r.name}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="mb-2">
+                <label className="form-label">Branch (required for Users role)</label>
+                <select
+                  className="form-select"
+                  value={form.branchId}
+                  onChange={(e) => setForm({ ...form, branchId: e.target.value })}
+                >
+                  <option value="">None</option>
+                  {branches.map((b) => (
+                    <option key={b.id} value={b.id}>
+                      {b.branchName}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </MDBModalBody>
+            <MDBModalFooter>
+              <MDBBtn color="secondary" onClick={() => setShow(false)}>
+                Cancel
+              </MDBBtn>
+              <MDBBtn onClick={() => void handleSubmit()}>Save</MDBBtn>
+            </MDBModalFooter>
+          </MDBModalContent>
+        </MDBModalDialog>
+      </MDBModal>
     </div>
   )
 }
