@@ -418,10 +418,11 @@ git commit -m "Task 3: AppShell sidebar nav conversion"
 
 **Files:**
 - Modify: `frontend/src/pages/Login.tsx`
+- Modify: `frontend/src/theme.css` (form-field focus color fix — see Step 1b; this is the first task in the plan to render an `MDBInput`, so it's the right place to add this app-wide fix once)
 
 **Interfaces:**
 - Consumes: `useAuth()`, `useNavigate()` (unchanged). MDB: `MDBBtn`, `MDBCard`, `MDBCardBody`, `MDBCardTitle`, `MDBContainer`, `MDBInput`.
-- Produces: `Login()` component, unchanged external usage (routed in `App.tsx`, not modified here).
+- Produces: `Login()` component, unchanged external usage (routed in `App.tsx`, not modified here). Also produces the `.form-control:focus`/`.form-notch-*` theme.css rules every later task's `MDBInput`/`MDBTextArea`/plain `<select>` relies on for correct focus-state color.
 
 - [ ] **Step 1: Replace `frontend/src/pages/Login.tsx`**
 
@@ -493,6 +494,33 @@ export function Login() {
 
 `MDBInput`'s `label` prop renders MDB's floating label integrated with the input (its own markup handles the `<label>` element) — this replaces the separate `Form.Group` + `Form.Label` + `Form.Control` trio from `react-bootstrap` with a single component per field. This same collapse applies to every remaining form-conversion task in this plan; it is not repeated as a fresh discovery there. `Alert` becomes a plain `<div className="alert alert-danger" role="alert">` per the Global Constraints note (no `MDBAlert` in the free tier). `<Form onSubmit={...}>` becomes a plain `<form onSubmit={...}>` — no MDB form-wrapper component is needed for basic native-HTML-validation forms like this one.
 
+- [ ] **Step 1b: Fix `theme.css` — MDB hardcodes its own blue on every form-field focus state**
+
+Discovered by clicking into the Email field in a browser after Step 1: the floating label, input border, and the "notched outline" border segments around the label cutout all turned MDB's default blue (`#3b71ca`), not navy. Confirmed by grep: `frontend/node_modules/mdb-react-ui-kit/dist/css/mdb.min.css` sets `.form-control:focus{...border-color:#3b71ca...}`, `.form-control:focus~.form-label{color:#3b71ca}`, and `.form-notch-leading`/`.form-notch-middle`/`.form-notch-trailing{border-color:#3b71ca;...}` — all literal hex values, not `var(--mdb-*)` references, so no `:root`-level variable override can reach them. This affects every `MDBInput`/`MDBTextArea` field in the entire app (and plain `<select class="form-select">` elements too, which share `.form-control`-family focus styling), so it's fixed once here rather than rediscovered in every later form task.
+
+Add to `frontend/src/theme.css`, after the `.btn-outline-primary { ... }` block added in Task 1:
+
+```css
+.form-control:focus,
+.form-select:focus {
+  border-color: var(--grc-navy) !important;
+  box-shadow: inset 0 0 0 1px var(--grc-navy) !important;
+}
+
+.form-control:focus ~ .form-label {
+  color: var(--grc-navy) !important;
+}
+
+.form-control:focus ~ .form-notch .form-notch-leading,
+.form-control:focus ~ .form-notch .form-notch-middle,
+.form-control:focus ~ .form-notch .form-notch-trailing {
+  border-color: var(--grc-navy) !important;
+  box-shadow: none !important;
+}
+```
+
+`!important` is used deliberately here (the only place in this migration it's needed) because MDB's own focus rules carry no `!important` themselves but rely on a specific selector chain (`.form-control:focus ~ .form-notch .form-notch-leading`, etc.) whose exact specificity this override must beat unconditionally, regardless of DOM nesting details that could shift between MDB versions.
+
 - [ ] **Step 2: Type-check, lint, and build**
 
 ```bash
@@ -516,7 +544,7 @@ Log out if logged in (clear the `token` cookie or use an incognito window), visi
 - [ ] **Step 4: Commit**
 
 ```bash
-git add frontend/src/pages/Login.tsx
+git add frontend/src/pages/Login.tsx frontend/src/theme.css
 git commit -m "Task 4: Login page MDB conversion"
 ```
 

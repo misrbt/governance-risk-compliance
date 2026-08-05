@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Alert, Button, Card, Container, Form } from 'react-bootstrap'
+import { MDBBtn, MDBCard, MDBCardBody, MDBCardTitle, MDBContainer, MDBInput } from 'mdb-react-ui-kit'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../lib/auth-context'
 
@@ -26,31 +26,38 @@ export function Login() {
   }
 
   return (
-    <Container className="d-flex justify-content-center align-items-center" style={{ minHeight: '100vh' }}>
-      <Card style={{ width: 380 }}>
-        <Card.Body>
-          <Card.Title className="mb-3">GRC System Login</Card.Title>
-          {error && <Alert variant="danger">{error}</Alert>}
-          <Form onSubmit={handleSubmit}>
-            <Form.Group className="mb-3" controlId="loginEmail">
-              <Form.Label>Email</Form.Label>
-              <Form.Control type="email" value={email} onChange={(e) => setEmail(e.target.value)} required />
-            </Form.Group>
-            <Form.Group className="mb-3" controlId="loginPassword">
-              <Form.Label>Password</Form.Label>
-              <Form.Control
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                required
-              />
-            </Form.Group>
-            <Button type="submit" className="w-100" disabled={submitting}>
+    <MDBContainer className="d-flex justify-content-center align-items-center" style={{ minHeight: '100vh' }}>
+      <MDBCard style={{ width: 380 }}>
+        <MDBCardBody>
+          <MDBCardTitle className="mb-3">GRC System Login</MDBCardTitle>
+          {error && (
+            <div className="alert alert-danger" role="alert">
+              {error}
+            </div>
+          )}
+          <form onSubmit={handleSubmit}>
+            <MDBInput
+              className="mb-3"
+              type="email"
+              label="Email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              required
+            />
+            <MDBInput
+              className="mb-3"
+              type="password"
+              label="Password"
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              required
+            />
+            <MDBBtn type="submit" className="w-100" disabled={submitting}>
               {submitting ? 'Signing in…' : 'Sign in'}
-            </Button>
-          </Form>
-        </Card.Body>
-      </Card>
-    </Container>
+            </MDBBtn>
+          </form>
+        </MDBCardBody>
+      </MDBCard>
+    </MDBContainer>
   )
 }
