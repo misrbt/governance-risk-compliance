@@ -12,6 +12,9 @@ import { RolePermissions } from './pages/roles/RolePermissions'
 import { PolicyList } from './pages/policies/PolicyList'
 import { PolicyForm } from './pages/policies/PolicyForm'
 import { PolicyDetail } from './pages/policies/PolicyDetail'
+import { FindingList } from './pages/findings/FindingList'
+import { FindingForm } from './pages/findings/FindingForm'
+import { FindingDetail } from './pages/findings/FindingDetail'
 
 function App() {
   return (
@@ -34,6 +37,9 @@ function App() {
             <Route path="policies/new" element={<PolicyForm />} />
             <Route path="policies/:id" element={<PolicyDetail />} />
             <Route path="policies/:id/edit" element={<PolicyForm />} />
+            <Route path="findings" element={<FindingList />} />
+            <Route path="findings/new" element={<FindingForm />} />
+            <Route path="findings/:id" element={<FindingDetail />} />
             <Route path="users" element={<UserList />} />
             <Route path="departments" element={<DepartmentList />} />
             <Route path="branches" element={<BranchList />} />

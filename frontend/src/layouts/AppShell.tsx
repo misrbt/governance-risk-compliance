@@ -6,21 +6,32 @@ import { useAuth } from '../lib/auth-context'
 interface NavItem {
   to: string
   label: string
-  permission?: string
+  permission?: string | string[]
 }
 
 const NAV_ITEMS: NavItem[] = [
   { to: '/dashboard', label: 'Dashboard' },
   { to: '/policies', label: 'Policies', permission: 'policies.view' },
+  {
+    to: '/findings',
+    label: 'Findings',
+    permission: ['findings.view.audit', 'findings.view.compliance', 'findings.submit_response'],
+  },
   { to: '/users', label: 'Users', permission: 'users.manage' },
   { to: '/departments', label: 'Departments', permission: 'users.manage' },
   { to: '/branches', label: 'Branches', permission: 'branches.manage' },
   { to: '/roles', label: 'Roles & Permissions', permission: 'system.admin' },
 ]
 
+function hasNavPermission(item: NavItem, permissions: string[]): boolean {
+  if (!item.permission) return true
+  const required = Array.isArray(item.permission) ? item.permission : [item.permission]
+  return required.some((key) => permissions.includes(key))
+}
+
 export function AppShell() {
   const { permissions } = useAuth()
-  const visibleItems = NAV_ITEMS.filter((item) => !item.permission || permissions.includes(item.permission))
+  const visibleItems = NAV_ITEMS.filter((item) => hasNavPermission(item, permissions))
 
   return (
     <div className="grc-shell">
