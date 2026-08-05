@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { Alert, Button, Card, Form } from 'react-bootstrap'
+import { MDBBtn, MDBCard, MDBCardBody, MDBInput } from 'mdb-react-ui-kit'
 import { PageHeader } from '../components/PageHeader'
 import { api } from '../lib/api'
 import { getApiErrorMessage } from '../lib/getApiErrorMessage'
@@ -39,44 +39,49 @@ export function ChangePassword() {
   return (
     <div>
       <PageHeader title="Change Password" subtitle="Update the password for your account" />
-      <Card style={{ maxWidth: 480 }}>
-        <Card.Body>
-          {error && <Alert variant="danger">{error}</Alert>}
-          {success && <Alert variant="success">Password changed successfully.</Alert>}
-          <Form onSubmit={handleSubmit}>
-            <Form.Group className="mb-3" controlId="currentPassword">
-              <Form.Label>Current password</Form.Label>
-              <Form.Control
-                type="password"
-                value={currentPassword}
-                onChange={(e) => setCurrentPassword(e.target.value)}
-                required
-              />
-            </Form.Group>
-            <Form.Group className="mb-3" controlId="newPassword">
-              <Form.Label>New password</Form.Label>
-              <Form.Control
-                type="password"
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-                required
-              />
-            </Form.Group>
-            <Form.Group className="mb-3" controlId="confirmPassword">
-              <Form.Label>Confirm new password</Form.Label>
-              <Form.Control
-                type="password"
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-                required
-              />
-            </Form.Group>
-            <Button type="submit" disabled={submitting}>
+      <MDBCard style={{ maxWidth: 480 }}>
+        <MDBCardBody>
+          {error && (
+            <div className="alert alert-danger" role="alert">
+              {error}
+            </div>
+          )}
+          {success && (
+            <div className="alert alert-success" role="alert">
+              Password changed successfully.
+            </div>
+          )}
+          <form onSubmit={handleSubmit}>
+            <MDBInput
+              className="mb-3"
+              type="password"
+              label="Current password"
+              value={currentPassword}
+              onChange={(e) => setCurrentPassword(e.target.value)}
+              required
+            />
+            <MDBInput
+              className="mb-3"
+              type="password"
+              label="New password"
+              value={newPassword}
+              onChange={(e) => setNewPassword(e.target.value)}
+              required
+            />
+            <MDBInput
+              className="mb-3"
+              type="password"
+              label="Confirm new password"
+              value={confirmPassword}
+              onChange={(e) => setConfirmPassword(e.target.value)}
+              required
+            />
+            <MDBBtn type="submit" disabled={submitting}>
               {submitting ? 'Saving…' : 'Change password'}
-            </Button>
-          </Form>
-        </Card.Body>
-      </Card>
+            </MDBBtn>
+          </form>
+        </MDBCardBody>
+      </MDBCard>
     </div>
   )
 }
