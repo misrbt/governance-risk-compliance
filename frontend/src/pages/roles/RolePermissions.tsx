@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Button, Form, Table } from 'react-bootstrap'
+import { MDBBtn, MDBCheckbox, MDBTable, MDBTableBody, MDBTableHead } from 'mdb-react-ui-kit'
 import { PageHeader } from '../../components/PageHeader'
 import { api } from '../../lib/api'
 
@@ -68,8 +68,8 @@ export function RolePermissions() {
   return (
     <div>
       <PageHeader title="Roles & Permissions" />
-      <Table bordered responsive>
-        <thead>
+      <MDBTable bordered responsive>
+        <MDBTableHead>
           <tr>
             <th>Permission</th>
             {roles.map((role) => (
@@ -78,15 +78,14 @@ export function RolePermissions() {
               </th>
             ))}
           </tr>
-        </thead>
-        <tbody>
+        </MDBTableHead>
+        <MDBTableBody>
           {permissions.map((permission) => (
             <tr key={permission.id}>
               <td>{permission.key}</td>
               {roles.map((role) => (
                 <td key={role.id} className="text-center">
-                  <Form.Check
-                    type="checkbox"
+                  <MDBCheckbox
                     checked={selected[role.id]?.has(permission.id) ?? false}
                     onChange={() => toggle(role.id, permission.id)}
                   />
@@ -94,13 +93,13 @@ export function RolePermissions() {
               ))}
             </tr>
           ))}
-        </tbody>
-      </Table>
+        </MDBTableBody>
+      </MDBTable>
       <div className="d-flex gap-2">
         {roles.map((role) => (
-          <Button key={role.id} size="sm" disabled={savingRoleId === role.id} onClick={() => void save(role.id)}>
+          <MDBBtn key={role.id} size="sm" disabled={savingRoleId === role.id} onClick={() => void save(role.id)}>
             Save {role.name}
-          </Button>
+          </MDBBtn>
         ))}
       </div>
     </div>
