@@ -1,12 +1,14 @@
 import { useEffect, useMemo, useState } from 'react'
-import { Badge, Form, Table } from 'react-bootstrap'
+import { MDBBadge, MDBBtn, MDBInput, MDBSwitch, MDBTable, MDBTableBody, MDBTableHead } from 'mdb-react-ui-kit'
 import { Link } from 'react-router-dom'
 import { PageHeader } from '../../components/PageHeader'
 import { api } from '../../lib/api'
 import { useAuth } from '../../lib/auth-context'
 import type { Policy, PolicyStatus, PolicyType } from './types'
 
-const STATUS_VARIANT: Record<PolicyStatus, string> = {
+type MDBBadgeColor = 'primary' | 'secondary' | 'success' | 'danger' | 'warning' | 'info' | 'light' | 'dark' | 'white' | 'transparent'
+
+const STATUS_COLOR: Record<PolicyStatus, MDBBadgeColor> = {
   DRAFT: 'secondary',
   PUBLISHED: 'success',
   ARCHIVED: 'dark',
@@ -50,42 +52,48 @@ export function PolicyList() {
         subtitle="Policy, memorandum, and circular repository"
         action={
           permissions.includes('policies.create') ? (
-            <Link to="/policies/new" className="btn btn-primary">
+            <MDBBtn tag={Link} to="/policies/new">
               New Policy
-            </Link>
+            </MDBBtn>
           ) : undefined
         }
       />
 
       <div className="d-flex gap-3 mb-3 flex-wrap align-items-end">
-        <Form.Group>
-          <Form.Label className="mb-1">Type</Form.Label>
-          <Form.Select value={typeFilter} onChange={(e) => setTypeFilter(e.target.value as PolicyType | 'ALL')}>
+        <div>
+          <label className="form-label mb-1">Type</label>
+          <select
+            className="form-select"
+            value={typeFilter}
+            onChange={(e) => setTypeFilter(e.target.value as PolicyType | 'ALL')}
+          >
             <option value="ALL">All types</option>
             <option value="POLICY">Policy</option>
             <option value="MEMORANDUM">Memorandum</option>
             <option value="CIRCULAR">Circular</option>
-          </Form.Select>
-        </Form.Group>
-        <Form.Group>
-          <Form.Label className="mb-1">Status</Form.Label>
-          <Form.Select value={statusFilter} onChange={(e) => setStatusFilter(e.target.value as PolicyStatus | 'ALL')}>
+          </select>
+        </div>
+        <div>
+          <label className="form-label mb-1">Status</label>
+          <select
+            className="form-select"
+            value={statusFilter}
+            onChange={(e) => setStatusFilter(e.target.value as PolicyStatus | 'ALL')}
+          >
             <option value="ALL">All statuses</option>
             <option value="DRAFT">Draft</option>
             <option value="PUBLISHED">Published</option>
             <option value="ARCHIVED">Archived</option>
-          </Form.Select>
-        </Form.Group>
-        <Form.Group style={{ minWidth: '220px' }}>
-          <Form.Label className="mb-1">Search</Form.Label>
-          <Form.Control
-            placeholder="Title or category"
-            value={search}
-            onChange={(e) => setSearch(e.target.value)}
-          />
-        </Form.Group>
-        <Form.Check
-          type="switch"
+          </select>
+        </div>
+        <MDBInput
+          style={{ minWidth: '220px' }}
+          label="Search"
+          placeholder="Title or category"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+        <MDBSwitch
           id="needs-ack-only"
           label="Needs my acknowledgement"
           checked={needsAckOnly}
@@ -93,8 +101,8 @@ export function PolicyList() {
         />
       </div>
 
-      <Table striped bordered hover>
-        <thead>
+      <MDBTable striped bordered hover>
+        <MDBTableHead>
           <tr>
             <th>Title</th>
             <th>Type</th>
@@ -105,15 +113,15 @@ export function PolicyList() {
             <th>My acknowledgement</th>
             <th></th>
           </tr>
-        </thead>
-        <tbody>
+        </MDBTableHead>
+        <MDBTableBody>
           {filtered.map((policy) => (
             <tr key={policy.id}>
               <td>{policy.title}</td>
               <td>{policy.type}</td>
               <td>v{policy.version}</td>
               <td>
-                <Badge bg={STATUS_VARIANT[policy.status]}>{policy.status}</Badge>
+                <MDBBadge color={STATUS_COLOR[policy.status]}>{policy.status}</MDBBadge>
               </td>
               <td>{policy.category ?? '—'}</td>
               <td>{policy.publishedAt ? new Date(policy.publishedAt).toLocaleDateString() : '—'}</td>
@@ -121,19 +129,19 @@ export function PolicyList() {
                 {policy.status !== 'PUBLISHED' ? (
                   '—'
                 ) : policy.myAcknowledgedAt ? (
-                  <Badge bg="success">Acknowledged</Badge>
+                  <MDBBadge color="success">Acknowledged</MDBBadge>
                 ) : policy.needsMyAcknowledgement ? (
-                  <Badge bg="warning" text="dark">
+                  <MDBBadge color="warning" className="text-dark">
                     Pending
-                  </Badge>
+                  </MDBBadge>
                 ) : (
                   '—'
                 )}
               </td>
               <td>
-                <Link to={`/policies/${policy.id}`} className="btn btn-sm btn-outline-primary">
+                <MDBBtn tag={Link} to={`/policies/${policy.id}`} size="sm" color="primary" outline>
                   View
-                </Link>
+                </MDBBtn>
               </td>
             </tr>
           ))}
@@ -144,8 +152,8 @@ export function PolicyList() {
               </td>
             </tr>
           )}
-        </tbody>
-      </Table>
+        </MDBTableBody>
+      </MDBTable>
     </div>
   )
 }
