@@ -1057,6 +1057,7 @@ export function DepartmentList() {
   }
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch-on-mount; setState happens after an await inside load(), not synchronously in the effect body.
     void load()
   }, [])
 
@@ -1241,6 +1242,7 @@ export function BranchList() {
   }
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch-on-mount; setState happens after an await inside load(), not synchronously in the effect body.
     void load()
   }, [])
 
@@ -1581,6 +1583,7 @@ export function PolicyList() {
   }
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch-on-mount; setState happens after an await inside load(), not synchronously in the effect body.
     void load()
   }, [])
 
@@ -2445,6 +2448,7 @@ export function FindingList() {
   }
 
   useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch-on-mount; setState happens after an await inside load(), not synchronously in the effect body.
     void load()
   }, [])
 

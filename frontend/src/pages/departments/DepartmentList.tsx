@@ -1,5 +1,19 @@
 import { useEffect, useState } from 'react'
-import { Badge, Button, Form, Modal, Table } from 'react-bootstrap'
+import {
+  MDBBadge,
+  MDBBtn,
+  MDBInput,
+  MDBModal,
+  MDBModalBody,
+  MDBModalContent,
+  MDBModalDialog,
+  MDBModalFooter,
+  MDBModalHeader,
+  MDBModalTitle,
+  MDBTable,
+  MDBTableBody,
+  MDBTableHead,
+} from 'mdb-react-ui-kit'
 import { PageHeader } from '../../components/PageHeader'
 import { api } from '../../lib/api'
 import { getApiErrorMessage } from '../../lib/getApiErrorMessage'
@@ -64,53 +78,61 @@ export function DepartmentList() {
 
   return (
     <div>
-      <PageHeader title="Departments" action={<Button onClick={openCreate}>Add Department</Button>} />
-      <Table striped bordered hover>
-        <thead>
+      <PageHeader title="Departments" action={<MDBBtn onClick={openCreate}>Add Department</MDBBtn>} />
+      <MDBTable striped bordered hover>
+        <MDBTableHead>
           <tr>
             <th>Name</th>
             <th>Status</th>
             <th></th>
           </tr>
-        </thead>
-        <tbody>
+        </MDBTableHead>
+        <MDBTableBody>
           {departments.map((department) => (
             <tr key={department.id}>
               <td>{department.name}</td>
               <td>
-                <Badge bg={department.status === 'ACTIVE' ? 'success' : 'secondary'}>{department.status}</Badge>
+                <MDBBadge color={department.status === 'ACTIVE' ? 'success' : 'secondary'}>
+                  {department.status}
+                </MDBBadge>
               </td>
               <td>
-                <Button size="sm" variant="outline-primary" className="me-2" onClick={() => openEdit(department)}>
+                <MDBBtn size="sm" color="primary" outline className="me-2" onClick={() => openEdit(department)}>
                   Edit
-                </Button>
-                <Button size="sm" variant="outline-danger" onClick={() => void toggleStatus(department)}>
+                </MDBBtn>
+                <MDBBtn size="sm" color="danger" outline onClick={() => void toggleStatus(department)}>
                   {department.status === 'ACTIVE' ? 'Deactivate' : 'Activate'}
-                </Button>
+                </MDBBtn>
               </td>
             </tr>
           ))}
-        </tbody>
-      </Table>
+        </MDBTableBody>
+      </MDBTable>
 
-      <Modal show={show} onHide={() => setShow(false)}>
-        <Modal.Header closeButton>
-          <Modal.Title>{editing ? 'Edit Department' : 'Add Department'}</Modal.Title>
-        </Modal.Header>
-        <Modal.Body>
-          {error && <div className="alert alert-danger">{error}</div>}
-          <Form.Group>
-            <Form.Label>Name</Form.Label>
-            <Form.Control value={name} onChange={(e) => setName(e.target.value)} />
-          </Form.Group>
-        </Modal.Body>
-        <Modal.Footer>
-          <Button variant="secondary" onClick={() => setShow(false)}>
-            Cancel
-          </Button>
-          <Button onClick={() => void handleSubmit()}>Save</Button>
-        </Modal.Footer>
-      </Modal>
+      <MDBModal open={show} onClose={() => setShow(false)} tabIndex="-1">
+        <MDBModalDialog>
+          <MDBModalContent>
+            <MDBModalHeader>
+              <MDBModalTitle>{editing ? 'Edit Department' : 'Add Department'}</MDBModalTitle>
+              <button type="button" className="btn-close" aria-label="Close" onClick={() => setShow(false)}></button>
+            </MDBModalHeader>
+            <MDBModalBody>
+              {error && (
+                <div className="alert alert-danger" role="alert">
+                  {error}
+                </div>
+              )}
+              <MDBInput label="Name" value={name} onChange={(e) => setName(e.target.value)} />
+            </MDBModalBody>
+            <MDBModalFooter>
+              <MDBBtn color="secondary" onClick={() => setShow(false)}>
+                Cancel
+              </MDBBtn>
+              <MDBBtn onClick={() => void handleSubmit()}>Save</MDBBtn>
+            </MDBModalFooter>
+          </MDBModalContent>
+        </MDBModalDialog>
+      </MDBModal>
     </div>
   )
 }
