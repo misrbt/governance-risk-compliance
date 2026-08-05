@@ -1,5 +1,19 @@
 import { useEffect, useState } from 'react'
-import { Badge, Button, Form, Modal, Table } from 'react-bootstrap'
+import {
+  MDBBadge,
+  MDBBtn,
+  MDBInput,
+  MDBModal,
+  MDBModalBody,
+  MDBModalContent,
+  MDBModalDialog,
+  MDBModalFooter,
+  MDBModalHeader,
+  MDBModalTitle,
+  MDBTable,
+  MDBTableBody,
+  MDBTableHead,
+} from 'mdb-react-ui-kit'
 import { PageHeader } from '../../components/PageHeader'
 import { api } from '../../lib/api'
 import { getApiErrorMessage } from '../../lib/getApiErrorMessage'
@@ -68,9 +82,9 @@ export function BranchList() {
 
   return (
     <div>
-      <PageHeader title="Branches" action={<Button onClick={openCreate}>Add Branch</Button>} />
-      <Table striped bordered hover>
-        <thead>
+      <PageHeader title="Branches" action={<MDBBtn onClick={openCreate}>Add Branch</MDBBtn>} />
+      <MDBTable striped bordered hover>
+        <MDBTableHead>
           <tr>
             <th>Name</th>
             <th>Code</th>
@@ -78,55 +92,70 @@ export function BranchList() {
             <th>Status</th>
             <th></th>
           </tr>
-        </thead>
-        <tbody>
+        </MDBTableHead>
+        <MDBTableBody>
           {branches.map((branch) => (
             <tr key={branch.id}>
               <td>{branch.branchName}</td>
               <td>{branch.branchCode}</td>
               <td>{branch.address ?? '—'}</td>
               <td>
-                <Badge bg={branch.status === 'ACTIVE' ? 'success' : 'secondary'}>{branch.status}</Badge>
+                <MDBBadge color={branch.status === 'ACTIVE' ? 'success' : 'secondary'}>{branch.status}</MDBBadge>
               </td>
               <td>
-                <Button size="sm" variant="outline-primary" className="me-2" onClick={() => openEdit(branch)}>
+                <MDBBtn size="sm" color="primary" outline className="me-2" onClick={() => openEdit(branch)}>
                   Edit
-                </Button>
-                <Button size="sm" variant="outline-danger" onClick={() => void toggleStatus(branch)}>
+                </MDBBtn>
+                <MDBBtn size="sm" color="danger" outline onClick={() => void toggleStatus(branch)}>
                   {branch.status === 'ACTIVE' ? 'Deactivate' : 'Activate'}
-                </Button>
+                </MDBBtn>
               </td>
             </tr>
           ))}
-        </tbody>
-      </Table>
+        </MDBTableBody>
+      </MDBTable>
 
-      <Modal show={show} onHide={() => setShow(false)}>
-        <Modal.Header closeButton>
-          <Modal.Title>{editingId !== null ? 'Edit Branch' : 'Add Branch'}</Modal.Title>
-        </Modal.Header>
-        <Modal.Body>
-          {error && <div className="alert alert-danger">{error}</div>}
-          <Form.Group className="mb-2">
-            <Form.Label>Branch name</Form.Label>
-            <Form.Control value={form.branchName} onChange={(e) => setForm({ ...form, branchName: e.target.value })} />
-          </Form.Group>
-          <Form.Group className="mb-2">
-            <Form.Label>Branch code</Form.Label>
-            <Form.Control value={form.branchCode} onChange={(e) => setForm({ ...form, branchCode: e.target.value })} />
-          </Form.Group>
-          <Form.Group className="mb-2">
-            <Form.Label>Address</Form.Label>
-            <Form.Control value={form.address} onChange={(e) => setForm({ ...form, address: e.target.value })} />
-          </Form.Group>
-        </Modal.Body>
-        <Modal.Footer>
-          <Button variant="secondary" onClick={() => setShow(false)}>
-            Cancel
-          </Button>
-          <Button onClick={() => void handleSubmit()}>Save</Button>
-        </Modal.Footer>
-      </Modal>
+      <MDBModal open={show} onClose={() => setShow(false)} tabIndex="-1">
+        <MDBModalDialog>
+          <MDBModalContent>
+            <MDBModalHeader>
+              <MDBModalTitle>{editingId !== null ? 'Edit Branch' : 'Add Branch'}</MDBModalTitle>
+              <button type="button" className="btn-close" aria-label="Close" onClick={() => setShow(false)}></button>
+            </MDBModalHeader>
+            <MDBModalBody>
+              {error && (
+                <div className="alert alert-danger" role="alert">
+                  {error}
+                </div>
+              )}
+              <MDBInput
+                className="mb-2"
+                label="Branch name"
+                value={form.branchName}
+                onChange={(e) => setForm({ ...form, branchName: e.target.value })}
+              />
+              <MDBInput
+                className="mb-2"
+                label="Branch code"
+                value={form.branchCode}
+                onChange={(e) => setForm({ ...form, branchCode: e.target.value })}
+              />
+              <MDBInput
+                className="mb-2"
+                label="Address"
+                value={form.address}
+                onChange={(e) => setForm({ ...form, address: e.target.value })}
+              />
+            </MDBModalBody>
+            <MDBModalFooter>
+              <MDBBtn color="secondary" onClick={() => setShow(false)}>
+                Cancel
+              </MDBBtn>
+              <MDBBtn onClick={() => void handleSubmit()}>Save</MDBBtn>
+            </MDBModalFooter>
+          </MDBModalContent>
+        </MDBModalDialog>
+      </MDBModal>
     </div>
   )
 }
