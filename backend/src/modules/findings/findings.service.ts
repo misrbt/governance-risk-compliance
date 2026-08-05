@@ -111,6 +111,24 @@ const findingSelect = {
   },
 } as const;
 
+const findingListSelect = {
+  id: true,
+  code: true,
+  description: true,
+  recommendation: true,
+  deadline: true,
+  ownerTeam: true,
+  status: true,
+  createdAt: true,
+  updatedAt: true,
+  branch: { select: { id: true, branchName: true } },
+  personnelId: true,
+  personnel: { select: { id: true, fullName: true } },
+  policy: { select: { id: true, title: true } },
+  assignedOfficer: { select: { id: true, fullName: true } },
+  createdBy: { select: { id: true, fullName: true } },
+} as const;
+
 async function nextFindingCode(): Promise<string> {
   const year = new Date().getFullYear();
   const prefix = `FND-${year}-`;
@@ -122,7 +140,7 @@ export async function listFindings(actorId: number, query: ListFindingsQuery) {
   const actor = await getActorContext(actorId);
   return prisma.finding.findMany({
     where: { ...scopeWhereForActor(actor), branchId: query.branchId, status: query.status },
-    select: findingSelect,
+    select: findingListSelect,
     orderBy: { createdAt: 'desc' },
   });
 }
@@ -172,7 +190,7 @@ export async function createFinding(input: CreateFindingInput, actorId: number, 
     ipAddress,
   });
 
-  return getFinding(finding.id, actorId);
+  return prisma.finding.findUniqueOrThrow({ where: { id: finding.id }, select: findingSelect });
 }
 
 export async function updateFinding(
@@ -270,13 +288,14 @@ export async function addResponseAttachment(
   actorId: number,
   ipAddress: string | null
 ) {
+  const uploadedFilePath = path.join(FINDING_UPLOAD_ROOT, String(findingId), String(responseId), file.filename);
   const response = await prisma.findingResponse.findUniqueOrThrow({ where: { id: responseId } });
   if (response.findingId !== findingId) {
-    fs.unlinkSync(path.join(FINDING_UPLOAD_ROOT, String(findingId), String(responseId), file.filename));
+    fs.unlinkSync(uploadedFilePath);
     throw new FindingServiceError('Response does not belong to this finding', 404);
   }
   if (response.submittedById !== actorId) {
-    fs.unlinkSync(path.join(FINDING_UPLOAD_ROOT, String(findingId), String(responseId), file.filename));
+    fs.unlinkSync(uploadedFilePath);
     throw new FindingServiceError('Only the reply author can attach files to it', 403);
   }
 

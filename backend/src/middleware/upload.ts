@@ -49,9 +49,13 @@ export const FINDING_UPLOAD_ROOT = path.join(BACKEND_ROOT, 'uploads', 'findings'
 
 const findingStorage = multer.diskStorage({
   destination(req, _file, cb) {
-    const findingId = String(req.params.id);
-    const responseId = String(req.params.responseId);
-    const dir = path.join(FINDING_UPLOAD_ROOT, findingId, responseId);
+    const findingId = Number(req.params.id);
+    const responseId = Number(req.params.responseId);
+    if (!Number.isInteger(findingId) || findingId <= 0 || !Number.isInteger(responseId) || responseId <= 0) {
+      cb(new Error('Invalid finding or response id'), '');
+      return;
+    }
+    const dir = path.join(FINDING_UPLOAD_ROOT, String(findingId), String(responseId));
     fs.mkdirSync(dir, { recursive: true });
     cb(null, dir);
   },

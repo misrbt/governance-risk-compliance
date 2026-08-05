@@ -1,12 +1,13 @@
 import { Router } from 'express';
 import { verifyJwt } from '../../middleware/auth.js';
 import { requirePermission } from '../../middleware/requirePermission.js';
+import { requireActiveUser } from '../../middleware/requireActiveUser.js';
 import { uploadFindingAttachment } from '../../middleware/upload.js';
 import * as findingsController from './findings.controller.js';
 
 export const findingsRouter = Router();
 
-findingsRouter.use(verifyJwt);
+findingsRouter.use(verifyJwt, requireActiveUser);
 
 findingsRouter.get(
   '/findings/lookup/personnel',
