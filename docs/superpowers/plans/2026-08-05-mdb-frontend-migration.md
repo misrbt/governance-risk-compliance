@@ -107,7 +107,49 @@ Replace it with:
 }
 ```
 
-Leave every other rule in the file (`h1, h2, h3...` serif rule, `.btn-primary` override, `.card, .table, .modal-content` radius rule, `.card` shadow rule, and every `.grc-*` shell/sidebar/topbar/footer/dashboard rule below it) **completely untouched** — do not reformat, reorder, or remove anything else in this file. The `.btn-primary { --bs-btn-bg: ... }` block stays as dead CSS for now (harmless — nothing will read `--bs-btn-*` once `react-bootstrap`/`bootstrap` are gone in Task 18, but removing it prematurely here isn't this task's job and risks an unrelated diff).
+Leave every other rule in the file (`h1, h2, h3...` serif rule, `.card, .table, .modal-content` radius rule, `.card` shadow rule, and every `.grc-*` shell/sidebar/topbar/footer/dashboard rule below it) untouched for now — Step 1b below handles the one remaining rule that needs a real (not cosmetic) fix.
+
+- [ ] **Step 1b: Convert the `.btn-primary` override — MDB does NOT cascade `.btn-primary`'s color from `--mdb-primary`**
+
+This is a discovery made by actually testing the theme change in a browser, not something derivable from reading MDB's docs or type files: MDB's own `mdb.min.css` defines `.btn-primary{--mdb-btn-bg: #3b71ca; ...}` — it hardcodes its default blue directly as a **local** custom-property value on the `.btn-primary` class selector itself, rather than deriving it from the global `--mdb-primary` variable via `var(--mdb-primary)`. Setting `--mdb-primary` at `:root` (Step 1 above) has no effect on button color as a result — confirmed by loading the app after Step 1 alone and seeing the Sign In button render MDB's default blue, not navy. The original file's `.btn-primary { --bs-btn-bg: var(--grc-navy); ... }` rule was already the *correct pattern* for this — it just needs the variable names updated from `--bs-btn-*` (Bootstrap) to `--mdb-btn-*` (MDB), plus a matching override for `.btn-outline-primary` (used extensively by `MDBBtn color="primary" outline` throughout every later task), which MDB also hardcodes to its own blue (`--mdb-btn-color`/`--mdb-btn-border-color: #3b71ca`).
+
+Replace:
+
+```css
+.btn-primary {
+  --bs-btn-bg: var(--grc-navy);
+  --bs-btn-border-color: var(--grc-navy);
+  --bs-btn-hover-bg: var(--grc-navy-light);
+  --bs-btn-hover-border-color: var(--grc-navy-light);
+  --bs-btn-active-bg: var(--grc-navy-light);
+  --bs-btn-active-border-color: var(--grc-navy-light);
+}
+```
+
+with:
+
+```css
+.btn-primary {
+  --mdb-btn-bg: var(--grc-navy);
+  --mdb-btn-hover-bg: var(--grc-navy-light);
+  --mdb-btn-focus-bg: var(--grc-navy-light);
+  --mdb-btn-active-bg: var(--grc-navy-light);
+}
+
+.btn-outline-primary {
+  --mdb-btn-color: var(--grc-navy);
+  --mdb-btn-border-color: var(--grc-navy);
+  --mdb-btn-hover-bg: var(--grc-navy);
+  --mdb-btn-hover-color: #ffffff;
+  --mdb-btn-hover-border-color: var(--grc-navy);
+  --mdb-btn-focus-color: var(--grc-navy);
+  --mdb-btn-focus-border-color: var(--grc-navy);
+  --mdb-btn-active-bg: var(--grc-navy);
+  --mdb-btn-active-color: #ffffff;
+}
+```
+
+Verify: grep `mdb.min.css` for `\.btn-primary\{` and `\.btn-outline-primary\{` (in `frontend/node_modules/mdb-react-ui-kit/dist/css/mdb.min.css`) if you want to confirm the exact variable names MDB reads before or after making this change — the file is minified but each rule's custom-property list is inline and greppable.
 
 - [ ] **Step 2: Swap the CSS import in `frontend/src/main.tsx`**
 
@@ -3163,14 +3205,13 @@ git commit -m "Task 15: FindingDetail page MDB conversion"
 
 ---
 
-### Task 16: Remove `react-bootstrap`/`bootstrap` and dead CSS
+### Task 16: Remove `react-bootstrap`/`bootstrap` dependencies
 
 **Files:**
 - Modify: `frontend/package.json`, `frontend/package-lock.json` (via `npm uninstall`, not hand-edited)
-- Modify: `frontend/src/theme.css`
 
 **Interfaces:**
-- Consumes: nothing new — this task only removes now-unused code, after Tasks 1–15 have converted every consumer.
+- Consumes: nothing new — this task only removes now-unused packages, after Tasks 1–15 have converted every consumer.
 - Produces: a `package.json` with no `react-bootstrap`/`bootstrap` dependency — nothing downstream depends on this task.
 
 - [ ] **Step 1: Confirm nothing imports `react-bootstrap` or `bootstrap` anymore**
@@ -3190,26 +3231,9 @@ cd "C:/www/project/grc-system/frontend"
 npm uninstall react-bootstrap bootstrap
 ```
 
-Expected: `package.json`'s `dependencies` no longer lists `react-bootstrap` or `bootstrap`; `package-lock.json` updates accordingly. Do not hand-edit either file — let `npm uninstall` do it, so the lockfile stays consistent.
+Expected: `package.json`'s `dependencies` no longer lists `react-bootstrap` or `bootstrap`; `package-lock.json` updates accordingly. Do not hand-edit either file — let `npm uninstall` do it, so the lockfile stays consistent. `theme.css` needs no changes in this task — Task 1 already converted its `.btn-primary`/`.btn-outline-primary` overrides to the `--mdb-btn-*` variable names MDB actually reads (a fix discovered by testing in a browser, not left as dead Bootstrap CSS), so there is no leftover `--bs-*`-targeting rule to clean up here.
 
-- [ ] **Step 3: Remove the now-dead Bootstrap-variable-override block from `frontend/src/theme.css`**
-
-Find this rule (left in place by Task 1 deliberately, since removing it then would have been a premature, unrelated-looking change — now that nothing renders via `react-bootstrap`'s `--bs-btn-*` variables, it's dead weight):
-
-```css
-.btn-primary {
-  --bs-btn-bg: var(--grc-navy);
-  --bs-btn-border-color: var(--grc-navy);
-  --bs-btn-hover-bg: var(--grc-navy-light);
-  --bs-btn-hover-border-color: var(--grc-navy-light);
-  --bs-btn-active-bg: var(--grc-navy-light);
-  --bs-btn-active-border-color: var(--grc-navy-light);
-}
-```
-
-Delete it entirely. Every button in the app is now an `MDBBtn`, styled via the `--mdb-primary`/`--mdb-btn-border-radius` overrides Task 1 already added — this Bootstrap-specific block has had no effect on anything since Task 6 converted the first `<Button>`, but leaving genuinely dead CSS in the file past this point (the task where the migration is declared complete) is exactly the kind of debris this migration exists to clean up. Do not touch any other rule in `theme.css` — the `--grc-*` variables, `.grc-*` layout classes, `h1`–`h6` serif rule, and `.card, .table, .modal-content` radius rule all stay.
-
-- [ ] **Step 4: Type-check, lint, and build**
+- [ ] **Step 3: Type-check, lint, and build**
 
 ```bash
 cd "C:/www/project/grc-system/frontend"
@@ -3220,11 +3244,11 @@ npm run build
 
 Expected: all three exit 0.
 
-- [ ] **Step 5: Commit**
+- [ ] **Step 4: Commit**
 
 ```bash
-git add frontend/package.json frontend/package-lock.json frontend/src/theme.css
-git commit -m "Task 16: Remove react-bootstrap/bootstrap dependencies and dead CSS"
+git add frontend/package.json frontend/package-lock.json
+git commit -m "Task 16: Remove react-bootstrap/bootstrap dependencies"
 ```
 
 ---

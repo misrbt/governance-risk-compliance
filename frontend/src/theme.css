@@ -8,12 +8,15 @@
   --grc-card-radius: 0.75rem;
   --grc-font-serif: Georgia, 'Times New Roman', serif;
 
-  --bs-primary: var(--grc-navy);
-  --bs-primary-rgb: 11, 31, 58;
-  --bs-link-color: var(--grc-navy);
-  --bs-link-color-rgb: 11, 31, 58;
-  --bs-link-hover-color: var(--grc-navy-light);
-  --bs-border-radius: var(--grc-card-radius);
+  --mdb-primary: var(--grc-navy);
+  --mdb-primary-rgb: 11, 31, 58;
+  --mdb-link-color: var(--grc-navy);
+  --mdb-link-hover-color: var(--grc-navy-light);
+  --mdb-border-radius: var(--grc-card-radius);
+  --mdb-btn-border-radius: var(--grc-card-radius);
+  --mdb-card-border-radius: var(--grc-card-radius);
+  --mdb-card-box-shadow: var(--grc-card-shadow);
+  --mdb-body-font-family: system-ui, Avenir, Helvetica, Arial, sans-serif;
 }
 
 h1, h2, h3, h4, h5, h6 {
@@ -21,12 +24,22 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 .btn-primary {
-  --bs-btn-bg: var(--grc-navy);
-  --bs-btn-border-color: var(--grc-navy);
-  --bs-btn-hover-bg: var(--grc-navy-light);
-  --bs-btn-hover-border-color: var(--grc-navy-light);
-  --bs-btn-active-bg: var(--grc-navy-light);
-  --bs-btn-active-border-color: var(--grc-navy-light);
+  --mdb-btn-bg: var(--grc-navy);
+  --mdb-btn-hover-bg: var(--grc-navy-light);
+  --mdb-btn-focus-bg: var(--grc-navy-light);
+  --mdb-btn-active-bg: var(--grc-navy-light);
+}
+
+.btn-outline-primary {
+  --mdb-btn-color: var(--grc-navy);
+  --mdb-btn-border-color: var(--grc-navy);
+  --mdb-btn-hover-bg: var(--grc-navy);
+  --mdb-btn-hover-color: #ffffff;
+  --mdb-btn-hover-border-color: var(--grc-navy);
+  --mdb-btn-focus-color: var(--grc-navy);
+  --mdb-btn-focus-border-color: var(--grc-navy);
+  --mdb-btn-active-bg: var(--grc-navy);
+  --mdb-btn-active-color: #ffffff;
 }
 
 .card,
