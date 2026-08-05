@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { Alert, Badge, Button, ListGroup, Table } from 'react-bootstrap'
+import { MDBBadge, MDBBtn, MDBListGroup, MDBListGroupItem, MDBTable, MDBTableBody, MDBTableHead } from 'mdb-react-ui-kit'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { PageHeader } from '../../components/PageHeader'
 import { api } from '../../lib/api'
@@ -7,7 +7,9 @@ import { getApiErrorMessage } from '../../lib/getApiErrorMessage'
 import { useAuth } from '../../lib/auth-context'
 import type { Policy, PolicyStatus } from './types'
 
-const STATUS_VARIANT: Record<PolicyStatus, string> = {
+type MDBBadgeColor = 'primary' | 'secondary' | 'success' | 'danger' | 'warning' | 'info' | 'light' | 'dark' | 'white' | 'transparent'
+
+const STATUS_COLOR: Record<PolicyStatus, MDBBadgeColor> = {
   DRAFT: 'secondary',
   PUBLISHED: 'success',
   ARCHIVED: 'dark',
@@ -171,40 +173,50 @@ export function PolicyDetail() {
         action={
           <div className="d-flex gap-2">
             {canEdit && (
-              <Link to={`/policies/${policy.id}/edit`} className="btn btn-outline-primary">
+              <MDBBtn tag={Link} to={`/policies/${policy.id}/edit`} color="primary" outline>
                 Edit
-              </Link>
+              </MDBBtn>
             )}
             {canPublish && (
-              <Button onClick={() => void handlePublish()} disabled={busy}>
+              <MDBBtn onClick={() => void handlePublish()} disabled={busy}>
                 Publish
-              </Button>
+              </MDBBtn>
             )}
             {canNewVersion && (
-              <Button onClick={() => void handleNewVersion()} disabled={busy} variant="outline-secondary">
+              <MDBBtn onClick={() => void handleNewVersion()} disabled={busy} color="secondary" outline>
                 Start New Version
-              </Button>
+              </MDBBtn>
             )}
             {canDelete && (
-              <Button onClick={() => void handleDelete()} disabled={busy} variant="outline-danger">
+              <MDBBtn onClick={() => void handleDelete()} disabled={busy} color="danger" outline>
                 Delete
-              </Button>
+              </MDBBtn>
             )}
             {canAcknowledge && (
-              <Button onClick={() => void handleAcknowledge()} disabled={busy} variant="success">
+              <MDBBtn onClick={() => void handleAcknowledge()} disabled={busy} color="success">
                 Acknowledge
-              </Button>
+              </MDBBtn>
             )}
           </div>
         }
       />
 
-      {error && <Alert variant="danger">{error}</Alert>}
+      {error && (
+        <div className="alert alert-danger" role="alert">
+          {error}
+        </div>
+      )}
 
       <div className="d-flex gap-2 align-items-center mb-3">
-        <Badge bg={STATUS_VARIANT[policy.status]}>{policy.status}</Badge>
-        {policy.category && <Badge bg="light" text="dark">{policy.category}</Badge>}
-        {policy.status === 'PUBLISHED' && policy.myAcknowledgedAt && <Badge bg="success">You acknowledged this</Badge>}
+        <MDBBadge color={STATUS_COLOR[policy.status]}>{policy.status}</MDBBadge>
+        {policy.category && (
+          <MDBBadge color="light" className="text-dark">
+            {policy.category}
+          </MDBBadge>
+        )}
+        {policy.status === 'PUBLISHED' && policy.myAcknowledgedAt && (
+          <MDBBadge color="success">You acknowledged this</MDBBadge>
+        )}
       </div>
 
       <p style={{ whiteSpace: 'pre-wrap' }}>{policy.description}</p>
@@ -224,22 +236,22 @@ export function PolicyDetail() {
       </div>
 
       <h5>Attachments</h5>
-      <ListGroup className="mb-2">
+      <MDBListGroup className="mb-2">
         {policy.attachments.map((attachment) => (
-          <ListGroup.Item key={attachment.id} className="d-flex justify-content-between align-items-center">
+          <MDBListGroupItem key={attachment.id} className="d-flex justify-content-between align-items-center">
             <a href={downloadUrl(attachment.id)}>{attachment.fileName}</a>
             <div className="d-flex align-items-center gap-2">
               <span className="text-muted">{formatBytes(attachment.fileSize)}</span>
               {canUpload && (
-                <Button size="sm" variant="outline-danger" onClick={() => void handleRemoveAttachment(attachment.id)}>
+                <MDBBtn size="sm" color="danger" outline onClick={() => void handleRemoveAttachment(attachment.id)}>
                   Remove
-                </Button>
+                </MDBBtn>
               )}
             </div>
-          </ListGroup.Item>
+          </MDBListGroupItem>
         ))}
-        {policy.attachments.length === 0 && <ListGroup.Item className="text-muted">No attachments</ListGroup.Item>}
-      </ListGroup>
+        {policy.attachments.length === 0 && <MDBListGroupItem className="text-muted">No attachments</MDBListGroupItem>}
+      </MDBListGroup>
 
       {canUpload && (
         <div className="d-flex gap-2 align-items-center mb-4">
@@ -249,28 +261,28 @@ export function PolicyDetail() {
             className="form-control"
             style={{ maxWidth: 320 }}
           />
-          <Button onClick={() => void handleUpload()} disabled={!selectedFile || uploading}>
+          <MDBBtn onClick={() => void handleUpload()} disabled={!selectedFile || uploading}>
             {uploading ? 'Uploading…' : 'Upload'}
-          </Button>
+          </MDBBtn>
         </div>
       )}
 
       <h5>Version history</h5>
-      <Table striped bordered size="sm" className="mb-4">
-        <thead>
+      <MDBTable striped bordered small className="mb-4">
+        <MDBTableHead>
           <tr>
             <th>Version</th>
             <th>Status</th>
             <th>Published</th>
             <th></th>
           </tr>
-        </thead>
-        <tbody>
+        </MDBTableHead>
+        <MDBTableBody>
           {versions.map((v) => (
             <tr key={v.id}>
               <td>v{v.version}</td>
               <td>
-                <Badge bg={STATUS_VARIANT[v.status]}>{v.status}</Badge>
+                <MDBBadge color={STATUS_COLOR[v.status]}>{v.status}</MDBBadge>
               </td>
               <td>{v.publishedAt ? new Date(v.publishedAt).toLocaleDateString() : '—'}</td>
               <td>
@@ -282,21 +294,21 @@ export function PolicyDetail() {
               </td>
             </tr>
           ))}
-        </tbody>
-      </Table>
+        </MDBTableBody>
+      </MDBTable>
 
       {isOfficer && (
         <>
           <h5>Acknowledgement status ({policy._count.acknowledgements} acknowledged)</h5>
-          <Table striped bordered size="sm">
-            <thead>
+          <MDBTable striped bordered small>
+            <MDBTableHead>
               <tr>
                 <th>Name</th>
                 <th>Department / Branch</th>
                 <th>Acknowledged</th>
               </tr>
-            </thead>
-            <tbody>
+            </MDBTableHead>
+            <MDBTableBody>
               {(ackStatus ?? []).map((row) => (
                 <tr key={row.id}>
                   <td>
@@ -307,9 +319,9 @@ export function PolicyDetail() {
                     {row.acknowledgedAt ? (
                       new Date(row.acknowledgedAt).toLocaleString()
                     ) : (
-                      <Badge bg="warning" text="dark">
+                      <MDBBadge color="warning" className="text-dark">
                         Pending
-                      </Badge>
+                      </MDBBadge>
                     )}
                   </td>
                 </tr>
@@ -321,8 +333,8 @@ export function PolicyDetail() {
                   </td>
                 </tr>
               )}
-            </tbody>
-          </Table>
+            </MDBTableBody>
+          </MDBTable>
         </>
       )}
     </div>
