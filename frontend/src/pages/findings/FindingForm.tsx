@@ -50,7 +50,6 @@ export function FindingForm() {
       setPolicies(policiesRes.data.filter((p) => p.status === 'PUBLISHED'))
       setPersonnel(personnelRes.data)
     }
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- fetch-on-mount; setState happens after awaits inside loadReferenceData(), not synchronously in the effect body.
     void loadReferenceData()
   }, [])
 
@@ -62,7 +61,6 @@ export function FindingForm() {
       setOfficers(data)
       setForm((prev) => ({ ...prev, assignedOfficerId: '' }))
     }
-    // eslint-disable-next-line react-hooks/set-state-in-effect -- reloads whenever ownerTeam changes; setState happens after an await, not synchronously.
     void loadOfficers()
   }, [form.ownerTeam])
 
