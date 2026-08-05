@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Alert, Button, Card, Form } from 'react-bootstrap'
+import { MDBBtn, MDBCard, MDBCardBody, MDBCheckbox, MDBInput, MDBRadio, MDBTextArea } from 'mdb-react-ui-kit'
 import { useNavigate, useParams } from 'react-router-dom'
 import { PageHeader } from '../../components/PageHeader'
 import { api } from '../../lib/api'
@@ -120,59 +120,61 @@ export function PolicyForm() {
   return (
     <div>
       <PageHeader title={isEditing ? 'Edit Policy Draft' : 'New Policy'} />
-      <Card style={{ maxWidth: 720 }}>
-        <Card.Body>
-          {error && <Alert variant="danger">{error}</Alert>}
-          <Form onSubmit={(e) => void handleSubmit(e)}>
-            <Form.Group className="mb-3" controlId="title">
-              <Form.Label>Title</Form.Label>
-              <Form.Control
-                value={form.title}
-                onChange={(e) => setForm({ ...form, title: e.target.value })}
-                required
-              />
-            </Form.Group>
-            <Form.Group className="mb-3" controlId="type">
-              <Form.Label>Type</Form.Label>
-              <Form.Select
+      <MDBCard style={{ maxWidth: 720 }}>
+        <MDBCardBody>
+          {error && (
+            <div className="alert alert-danger" role="alert">
+              {error}
+            </div>
+          )}
+          <form onSubmit={(e) => void handleSubmit(e)}>
+            <MDBInput
+              className="mb-3"
+              label="Title"
+              value={form.title}
+              onChange={(e) => setForm({ ...form, title: e.target.value })}
+              required
+            />
+            <div className="mb-3">
+              <label className="form-label">Type</label>
+              <select
+                className="form-select"
                 value={form.type}
                 onChange={(e) => setForm({ ...form, type: e.target.value as PolicyType })}
               >
                 <option value="POLICY">Policy</option>
                 <option value="MEMORANDUM">Memorandum</option>
                 <option value="CIRCULAR">Circular</option>
-              </Form.Select>
-            </Form.Group>
-            <Form.Group className="mb-3" controlId="category">
-              <Form.Label>Category (optional)</Form.Label>
-              <Form.Control value={form.category} onChange={(e) => setForm({ ...form, category: e.target.value })} />
-            </Form.Group>
-            <Form.Group className="mb-3" controlId="description">
-              <Form.Label>Description</Form.Label>
-              <Form.Control
-                as="textarea"
-                rows={5}
-                value={form.description}
-                onChange={(e) => setForm({ ...form, description: e.target.value })}
-                required
-              />
-            </Form.Group>
+              </select>
+            </div>
+            <MDBInput
+              className="mb-3"
+              label="Category (optional)"
+              value={form.category}
+              onChange={(e) => setForm({ ...form, category: e.target.value })}
+            />
+            <MDBTextArea
+              className="mb-3"
+              label="Description"
+              rows={5}
+              value={form.description}
+              onChange={(e) => setForm({ ...form, description: e.target.value })}
+              required
+            />
 
-            <Form.Group className="mb-3">
-              <Form.Label>Target audience</Form.Label>
+            <div className="mb-3">
+              <label className="form-label">Target audience</label>
               <div>
-                <Form.Check
+                <MDBRadio
                   inline
-                  type="radio"
                   id="scope-all"
                   name="targetScope"
                   label="Whole organization"
                   checked={form.targetScope === 'ALL'}
                   onChange={() => setForm({ ...form, targetScope: 'ALL' })}
                 />
-                <Form.Check
+                <MDBRadio
                   inline
-                  type="radio"
                   id="scope-specific"
                   name="targetScope"
                   label="Specific departments/branches"
@@ -180,17 +182,16 @@ export function PolicyForm() {
                   onChange={() => setForm({ ...form, targetScope: 'SPECIFIC' })}
                 />
               </div>
-            </Form.Group>
+            </div>
 
             {form.targetScope === 'SPECIFIC' && (
               <div className="d-flex gap-4 mb-3">
                 <div>
-                  <Form.Label>Departments</Form.Label>
+                  <label className="form-label">Departments</label>
                   <div style={{ maxHeight: 180, overflowY: 'auto' }}>
                     {departments.map((department) => (
-                      <Form.Check
+                      <MDBCheckbox
                         key={department.id}
-                        type="checkbox"
                         id={`dept-${department.id}`}
                         label={department.name}
                         checked={form.targetDepartmentIds.includes(department.id)}
@@ -200,12 +201,11 @@ export function PolicyForm() {
                   </div>
                 </div>
                 <div>
-                  <Form.Label>Branches</Form.Label>
+                  <label className="form-label">Branches</label>
                   <div style={{ maxHeight: 180, overflowY: 'auto' }}>
                     {branches.map((branch) => (
-                      <Form.Check
+                      <MDBCheckbox
                         key={branch.id}
-                        type="checkbox"
                         id={`branch-${branch.id}`}
                         label={branch.branchName}
                         checked={form.targetBranchIds.includes(branch.id)}
@@ -218,21 +218,19 @@ export function PolicyForm() {
             )}
 
             <div className="d-flex gap-2">
-              <Button type="submit" disabled={submitting}>
+              <MDBBtn type="submit" disabled={submitting}>
                 {submitting ? 'Saving…' : 'Save draft'}
-              </Button>
-              <Button variant="secondary" onClick={() => navigate(-1)}>
+              </MDBBtn>
+              <MDBBtn color="secondary" onClick={() => navigate(-1)}>
                 Cancel
-              </Button>
+              </MDBBtn>
             </div>
             {!isEditing && (
-              <p className="text-muted mt-3 mb-0">
-                You can attach documents and publish once the draft is saved.
-              </p>
+              <p className="text-muted mt-3 mb-0">You can attach documents and publish once the draft is saved.</p>
             )}
-          </Form>
-        </Card.Body>
-      </Card>
+          </form>
+        </MDBCardBody>
+      </MDBCard>
     </div>
   )
 }
