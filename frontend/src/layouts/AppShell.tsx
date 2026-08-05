@@ -1,5 +1,4 @@
 import { NavLink, Outlet } from 'react-router-dom'
-import { Nav } from 'react-bootstrap'
 import { UserMenu } from '../components/UserMenu'
 import { useAuth } from '../lib/auth-context'
 
@@ -37,13 +36,13 @@ export function AppShell() {
     <div className="grc-shell">
       <aside className="grc-sidebar">
         <div className="grc-sidebar__brand">GRC System</div>
-        <Nav className="flex-column grc-sidebar__nav">
+        <nav className="d-flex flex-column grc-sidebar__nav">
           {visibleItems.map((item) => (
-            <Nav.Link key={item.to} as={NavLink} to={item.to} className="grc-sidebar__link">
+            <NavLink key={item.to} to={item.to} className="grc-sidebar__link">
               {item.label}
-            </Nav.Link>
+            </NavLink>
           ))}
-        </Nav>
+        </nav>
       </aside>
       <div className="grc-main">
         <header className="grc-topbar">
