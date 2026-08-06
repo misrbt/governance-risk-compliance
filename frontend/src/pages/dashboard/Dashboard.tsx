@@ -3,6 +3,7 @@ import { PageHeader } from '../../components/PageHeader'
 import { StatCard } from '../../components/StatCard'
 import { ProgressCard } from '../../components/ProgressCard'
 import { api } from '../../lib/api'
+import { StaggerList } from '../../lib/motion/StaggerList'
 
 interface DashboardStats {
   users: number
@@ -46,14 +47,18 @@ export function Dashboard() {
     <div>
       <PageHeader title="Dashboard" subtitle="Overview of your GRC system" />
       <div className="grc-progress-grid mb-4">
-        {PLACEHOLDER_METRICS.map((metric) => (
-          <ProgressCard key={metric.label} label={metric.label} percent={metric.percent} color={metric.color} />
-        ))}
+        <StaggerList>
+          {PLACEHOLDER_METRICS.map((metric) => (
+            <ProgressCard key={metric.label} label={metric.label} percent={metric.percent} color={metric.color} />
+          ))}
+        </StaggerList>
       </div>
       <div className="grc-stat-grid">
-        <StatCard value={stats.users} label="Total Users" />
-        <StatCard value={stats.branches} label="Branches" />
-        <StatCard value={stats.roles} label="Roles" />
+        <StaggerList>
+          <StatCard value={stats.users} label="Total Users" />
+          <StatCard value={stats.branches} label="Branches" />
+          <StatCard value={stats.roles} label="Roles" />
+        </StaggerList>
       </div>
     </div>
   )
