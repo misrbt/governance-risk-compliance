@@ -1,5 +1,15 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Alert, Badge, Button, Card, Form, ListGroup } from 'react-bootstrap'
+import {
+  MDBBadge,
+  MDBBtn,
+  MDBCard,
+  MDBCardBody,
+  MDBInput,
+  MDBListGroup,
+  MDBListGroupItem,
+  MDBRadio,
+  MDBTextArea,
+} from 'mdb-react-ui-kit'
 import { useNavigate, useParams } from 'react-router-dom'
 import { PageHeader } from '../../components/PageHeader'
 import { api } from '../../lib/api'
@@ -7,7 +17,9 @@ import { getApiErrorMessage } from '../../lib/getApiErrorMessage'
 import { useAuth } from '../../lib/auth-context'
 import type { Finding, FindingOwnerTeam, FindingStatus, ResponseComplianceStatus, ReviewVerdict } from './types'
 
-const STATUS_VARIANT: Record<FindingStatus, string> = {
+type MDBBadgeColor = 'primary' | 'secondary' | 'success' | 'danger' | 'warning' | 'info' | 'light' | 'dark' | 'white' | 'transparent'
+
+const STATUS_COLOR: Record<FindingStatus, MDBBadgeColor> = {
   PENDING: 'warning',
   COMPLIED: 'info',
   VERIFIED_COMPLIANCE: 'success',
@@ -149,65 +161,66 @@ export function FindingDetail() {
         subtitle={`${finding.branch.branchName} · ${finding.personnel.fullName}`}
         action={
           canEdit && !editing ? (
-            <Button variant="outline-primary" onClick={() => setEditing(true)}>
+            <MDBBtn color="primary" outline onClick={() => setEditing(true)}>
               Edit
-            </Button>
+            </MDBBtn>
           ) : undefined
         }
       />
 
-      {error && <Alert variant="danger">{error}</Alert>}
+      {error && (
+        <div className="alert alert-danger" role="alert">
+          {error}
+        </div>
+      )}
 
       <div className="d-flex gap-2 align-items-center mb-3">
-        <Badge bg={STATUS_VARIANT[finding.status]}>{finding.status.replace('_', ' ')}</Badge>
-        <Badge bg="light" text="dark">{finding.ownerTeam}</Badge>
-        {finding.policy && <Badge bg="secondary">{finding.policy.title}</Badge>}
+        <MDBBadge color={STATUS_COLOR[finding.status]}>{finding.status.replace('_', ' ')}</MDBBadge>
+        <MDBBadge color="light" className="text-dark">
+          {finding.ownerTeam}
+        </MDBBadge>
+        {finding.policy && <MDBBadge color="secondary">{finding.policy.title}</MDBBadge>}
       </div>
 
       {editing ? (
-        <Card className="mb-4" style={{ maxWidth: 720 }}>
-          <Card.Body>
-            <Form onSubmit={(e) => void handleSaveEdit(e)}>
-              <Form.Group className="mb-3">
-                <Form.Label>Findings Description</Form.Label>
-                <Form.Control
-                  as="textarea"
-                  rows={4}
-                  value={editForm.description}
-                  onChange={(e) => setEditForm({ ...editForm, description: e.target.value })}
-                  required
-                />
-              </Form.Group>
-              <Form.Group className="mb-3">
-                <Form.Label>Recommendation</Form.Label>
-                <Form.Control
-                  as="textarea"
-                  rows={3}
-                  value={editForm.recommendation}
-                  onChange={(e) => setEditForm({ ...editForm, recommendation: e.target.value })}
-                  required
-                />
-              </Form.Group>
-              <Form.Group className="mb-3">
-                <Form.Label>Deadline</Form.Label>
-                <Form.Control
-                  type="date"
-                  value={editForm.deadline}
-                  onChange={(e) => setEditForm({ ...editForm, deadline: e.target.value })}
-                  required
-                />
-              </Form.Group>
+        <MDBCard className="mb-4" style={{ maxWidth: 720 }}>
+          <MDBCardBody>
+            <form onSubmit={(e) => void handleSaveEdit(e)}>
+              <MDBTextArea
+                className="mb-3"
+                label="Findings Description"
+                rows={4}
+                value={editForm.description}
+                onChange={(e) => setEditForm({ ...editForm, description: e.target.value })}
+                required
+              />
+              <MDBTextArea
+                className="mb-3"
+                label="Recommendation"
+                rows={3}
+                value={editForm.recommendation}
+                onChange={(e) => setEditForm({ ...editForm, recommendation: e.target.value })}
+                required
+              />
+              <MDBInput
+                className="mb-3"
+                type="date"
+                label="Deadline"
+                value={editForm.deadline}
+                onChange={(e) => setEditForm({ ...editForm, deadline: e.target.value })}
+                required
+              />
               <div className="d-flex gap-2">
-                <Button type="submit" disabled={busy}>
+                <MDBBtn type="submit" disabled={busy}>
                   Save
-                </Button>
-                <Button variant="secondary" onClick={() => setEditing(false)}>
+                </MDBBtn>
+                <MDBBtn color="secondary" onClick={() => setEditing(false)}>
                   Cancel
-                </Button>
+                </MDBBtn>
               </div>
-            </Form>
-          </Card.Body>
-        </Card>
+            </form>
+          </MDBCardBody>
+        </MDBCard>
       ) : (
         <>
           <p style={{ whiteSpace: 'pre-wrap' }}>{finding.description}</p>
@@ -223,17 +236,19 @@ export function FindingDetail() {
       )}
 
       <h5>Timeline</h5>
-      <ListGroup className="mb-4">
+      <MDBListGroup className="mb-4">
         {finding.responses.map((response) => (
-          <ListGroup.Item key={response.id}>
+          <MDBListGroupItem key={response.id}>
             <div className="d-flex justify-content-between">
               <strong>{response.submittedBy.fullName}</strong>
               <span className="text-muted">{new Date(response.createdAt).toLocaleString()}</span>
             </div>
-            <Badge bg={response.complianceStatus === 'COMPLIED' ? 'info' : 'warning'} className="my-1">
+            <MDBBadge color={response.complianceStatus === 'COMPLIED' ? 'info' : 'warning'} className="my-1">
               {response.complianceStatus}
-            </Badge>
-            <p className="mb-1" style={{ whiteSpace: 'pre-wrap' }}>{response.note}</p>
+            </MDBBadge>
+            <p className="mb-1" style={{ whiteSpace: 'pre-wrap' }}>
+              {response.note}
+            </p>
             <p className="text-muted mb-1">
               Target compliance date: {new Date(response.targetComplianceDate).toLocaleDateString()}
             </p>
@@ -253,56 +268,53 @@ export function FindingDetail() {
                   <strong>{response.review.reviewedBy.fullName} reviewed</strong>
                   <span className="text-muted">{new Date(response.review.createdAt).toLocaleString()}</span>
                 </div>
-                <Badge bg={response.review.verdict === 'VERIFIED_COMPLIANCE' ? 'success' : 'danger'} className="my-1">
+                <MDBBadge color={response.review.verdict === 'VERIFIED_COMPLIANCE' ? 'success' : 'danger'} className="my-1">
                   {response.review.verdict.replace('_', ' ')}
-                </Badge>
-                <p className="mb-0" style={{ whiteSpace: 'pre-wrap' }}>{response.review.note}</p>
+                </MDBBadge>
+                <p className="mb-0" style={{ whiteSpace: 'pre-wrap' }}>
+                  {response.review.note}
+                </p>
               </div>
             )}
-          </ListGroup.Item>
+          </MDBListGroupItem>
         ))}
-        {finding.responses.length === 0 && <ListGroup.Item className="text-muted">No replies yet</ListGroup.Item>}
-      </ListGroup>
+        {finding.responses.length === 0 && <MDBListGroupItem className="text-muted">No replies yet</MDBListGroupItem>}
+      </MDBListGroup>
 
       {canReply && (
-        <Card style={{ maxWidth: 720 }} className="mb-4">
-          <Card.Body>
+        <MDBCard style={{ maxWidth: 720 }} className="mb-4">
+          <MDBCardBody>
             <h5>Submit Reply</h5>
-            <Form onSubmit={(e) => void handleSubmitReply(e)}>
-              <Form.Group className="mb-3">
-                <Form.Label>Reply</Form.Label>
-                <Form.Control
-                  as="textarea"
-                  rows={3}
-                  value={replyNote}
-                  onChange={(e) => setReplyNote(e.target.value)}
-                  required
-                />
-              </Form.Group>
-              <Form.Group className="mb-3">
-                <Form.Label>Target Compliance Date</Form.Label>
-                <Form.Control
-                  type="date"
-                  value={replyTargetDate}
-                  onChange={(e) => setReplyTargetDate(e.target.value)}
-                  required
-                />
-              </Form.Group>
-              <Form.Group className="mb-3">
-                <Form.Label>Status</Form.Label>
+            <form onSubmit={(e) => void handleSubmitReply(e)}>
+              <MDBTextArea
+                className="mb-3"
+                label="Reply"
+                rows={3}
+                value={replyNote}
+                onChange={(e) => setReplyNote(e.target.value)}
+                required
+              />
+              <MDBInput
+                className="mb-3"
+                type="date"
+                label="Target Compliance Date"
+                value={replyTargetDate}
+                onChange={(e) => setReplyTargetDate(e.target.value)}
+                required
+              />
+              <div className="mb-3">
+                <label className="form-label">Status</label>
                 <div>
-                  <Form.Check
+                  <MDBRadio
                     inline
-                    type="radio"
                     id="reply-pending"
                     name="replyStatus"
                     label="Pending (still working)"
                     checked={replyStatus === 'PENDING'}
                     onChange={() => setReplyStatus('PENDING')}
                   />
-                  <Form.Check
+                  <MDBRadio
                     inline
-                    type="radio"
                     id="reply-complied"
                     name="replyStatus"
                     label="Complied"
@@ -310,43 +322,42 @@ export function FindingDetail() {
                     onChange={() => setReplyStatus('COMPLIED')}
                   />
                 </div>
-              </Form.Group>
-              <Form.Group className="mb-3">
-                <Form.Label>Proof of compliance (optional)</Form.Label>
+              </div>
+              <div className="mb-3">
+                <label className="form-label" htmlFor="reply-attachment">Proof of compliance (optional)</label>
                 <input
+                  id="reply-attachment"
                   type="file"
                   onChange={(e) => setReplyFile(e.target.files?.[0] ?? null)}
                   className="form-control"
                 />
-              </Form.Group>
-              <Button type="submit" disabled={busy}>
+              </div>
+              <MDBBtn type="submit" disabled={busy}>
                 Submit Reply
-              </Button>
-            </Form>
-          </Card.Body>
-        </Card>
+              </MDBBtn>
+            </form>
+          </MDBCardBody>
+        </MDBCard>
       )}
 
       {canReview && latestResponse && (
-        <Card style={{ maxWidth: 720 }} className="mb-4">
-          <Card.Body>
+        <MDBCard style={{ maxWidth: 720 }} className="mb-4">
+          <MDBCardBody>
             <h5>Review Reply</h5>
-            <Form onSubmit={(e) => void handleSubmitReview(e)}>
-              <Form.Group className="mb-3">
-                <Form.Label>Verdict</Form.Label>
+            <form onSubmit={(e) => void handleSubmitReview(e)}>
+              <div className="mb-3">
+                <label className="form-label">Verdict</label>
                 <div>
-                  <Form.Check
+                  <MDBRadio
                     inline
-                    type="radio"
                     id="verdict-verified"
                     name="reviewVerdict"
                     label="Verified Compliance"
                     checked={reviewVerdict === 'VERIFIED_COMPLIANCE'}
                     onChange={() => setReviewVerdict('VERIFIED_COMPLIANCE')}
                   />
-                  <Form.Check
+                  <MDBRadio
                     inline
-                    type="radio"
                     id="verdict-not-acceptable"
                     name="reviewVerdict"
                     label="Not Acceptable"
@@ -354,28 +365,26 @@ export function FindingDetail() {
                     onChange={() => setReviewVerdict('NOT_ACCEPTABLE')}
                   />
                 </div>
-              </Form.Group>
-              <Form.Group className="mb-3">
-                <Form.Label>Note</Form.Label>
-                <Form.Control
-                  as="textarea"
-                  rows={3}
-                  value={reviewNote}
-                  onChange={(e) => setReviewNote(e.target.value)}
-                  required
-                />
-              </Form.Group>
-              <Button type="submit" disabled={busy}>
+              </div>
+              <MDBTextArea
+                className="mb-3"
+                label="Note"
+                rows={3}
+                value={reviewNote}
+                onChange={(e) => setReviewNote(e.target.value)}
+                required
+              />
+              <MDBBtn type="submit" disabled={busy}>
                 Submit Review
-              </Button>
-            </Form>
-          </Card.Body>
-        </Card>
+              </MDBBtn>
+            </form>
+          </MDBCardBody>
+        </MDBCard>
       )}
 
-      <Button variant="link" onClick={() => navigate('/findings')} className="ps-0">
+      <MDBBtn color="link" onClick={() => navigate('/findings')} className="ps-0">
         ← Back to Findings
-      </Button>
+      </MDBBtn>
     </div>
   )
 }
