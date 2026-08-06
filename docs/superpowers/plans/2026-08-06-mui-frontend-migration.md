@@ -3750,4 +3750,111 @@ git commit -m "Task 19: FindingDetail page MUI conversion"
 
 ---
 
+### Task 20: Remove `mdb-react-ui-kit`/`lucide-react` from `package.json`
+
+**Files:**
+- Modify: `frontend/package.json`
+
+**Interfaces:**
+- Consumes: nothing (Tasks 1–19 have removed every `mdb-react-ui-kit`/`lucide-react` import from `frontend/src`; this task only removes the now-unused dependency entries).
+- Produces: nothing consumed by later tasks — this is the last file-touching task before Task 21's verification-only pass.
+
+- [ ] **Step 1: Confirm no remaining imports**
+
+```bash
+cd "C:/www/project/grc-system/frontend"
+grep -rn "mdb-react-ui-kit\|lucide-react" src
+```
+
+Expected: no output. If either string still appears in `src`, STOP — a page was missed in Tasks 1–19; do not proceed with removal until the remaining import is converted.
+
+- [ ] **Step 2: Remove the two dependency entries from `frontend/package.json`**
+
+Delete the `"lucide-react": "^1.6.0",` and `"mdb-react-ui-kit": "^10.0.0",` lines from the `dependencies` object (confirmed as the only two lines to remove — every other dependency, including `@mui/material`/`@mui/icons-material`/`@emotion/react`/`@emotion/styled` added ahead of Task 1, stays).
+
+- [ ] **Step 3: Reinstall to regenerate the lockfile**
+
+```bash
+cd "C:/www/project/grc-system"
+npm install
+```
+
+This updates the root `package-lock.json` (an npm workspaces setup — `frontend` has no lockfile of its own, per the root `package-lock.json` diff already on this branch) to drop `mdb-react-ui-kit`/`lucide-react` and their now-unreferenced transitive dependencies. Expected: exits 0.
+
+- [ ] **Step 4: Type-check, lint, and build**
+
+```bash
+cd "C:/www/project/grc-system/frontend"
+npx tsc --noEmit -p tsconfig.json
+npx eslint .
+npm run build
+```
+
+Expected: all three exit 0 — removing an already-unused dependency cannot introduce a type/lint/build error; if one of these fails, the Step 1 grep missed a real usage and this task is blocked until that page is fixed.
+
+- [ ] **Step 5: Commit**
+
+```bash
+git add frontend/package.json package-lock.json
+git commit -m "Task 20: Remove mdb-react-ui-kit and lucide-react dependencies"
+```
+
+---
+
+### Task 21: Final verification — full manual pass, no files modified
+
+**Files:**
+- None (verification only).
+
+**Interfaces:**
+- Consumes: the fully migrated app (Tasks 1–20).
+- Produces: nothing — this task's only output is confirming the branch is ready to hand off.
+
+- [ ] **Step 1: Full type-check, lint, and build from a clean install**
+
+```bash
+cd "C:/www/project/grc-system"
+npm install
+cd "C:/www/project/grc-system/frontend"
+npx tsc --noEmit -p tsconfig.json
+npx eslint .
+npm run build
+```
+
+Expected: all exit 0, with zero `mdb-react-ui-kit`/`lucide-react`-related output anywhere.
+
+- [ ] **Step 2: Full manual browser pass**
+
+```bash
+cd "C:/www/project/grc-system/frontend"
+npm run dev
+```
+
+Log in as `admin@grc.local` / `Admin@12345` and walk every route the plan touched, confirming MUI styling throughout (no unstyled/Bootstrap-class remnants, no console errors):
+- `/login` (fade/stagger entrance, error alert on bad credentials)
+- `/dashboard` (stat/progress cards, counters, staggered entrance)
+- `/change-password`
+- `/users` (table, status chips, add/edit dialog, dropdown pre-fill on Edit)
+- `/departments`, `/branches` (table, status chips, add/edit dialog)
+- `/roles` (permission matrix, checkboxes, per-role save)
+- `/policies` (filters, search, acknowledgement switch, New Policy, View)
+- `/policies/new` and editing an existing draft (target-audience radio, department/branch checkbox lists)
+- a policy detail page (status chip, version list, acknowledgement table if an officer)
+- `/findings` and its filters
+- a finding's create/edit form (deadline date field label behavior)
+- a finding detail page (edit fields, reply/target-date field label behavior)
+
+Confirm the left sidebar's permission-gating still shows exactly the nav items the logged-in admin should see (all 7), and that resizing the browser narrower reflows the Dashboard grid and Users/Policies/Findings tables without breaking layout (horizontal scroll inside `TableContainer`, not page-level overflow). Stop the dev server.
+
+- [ ] **Step 3: Confirm the working tree is clean**
+
+```bash
+cd "C:/www/project/grc-system"
+git status --porcelain
+```
+
+Expected: no output — every task's changes are already committed. This task makes no commit of its own.
+
+---
+
 <!-- APPEND-MARKER -->
