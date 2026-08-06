@@ -102,8 +102,9 @@ export function FindingForm() {
           )}
           <form onSubmit={(e) => void handleSubmit(e)}>
             <div className="mb-3">
-              <label className="form-label">Branch Concerned</label>
+              <label className="form-label" htmlFor="branch">Branch Concerned</label>
               <select
+                id="branch"
                 className="form-select"
                 value={form.branchId}
                 onChange={(e) => setForm({ ...form, branchId: e.target.value })}
@@ -118,8 +119,9 @@ export function FindingForm() {
               </select>
             </div>
             <div className="mb-3">
-              <label className="form-label">Personnel</label>
+              <label className="form-label" htmlFor="personnel">Personnel</label>
               <select
+                id="personnel"
                 className="form-select"
                 value={form.personnelId}
                 onChange={(e) => setForm({ ...form, personnelId: e.target.value })}
@@ -158,8 +160,9 @@ export function FindingForm() {
               required
             />
             <div className="mb-3">
-              <label className="form-label">Tag with Policy (optional)</label>
+              <label className="form-label" htmlFor="policy">Tag with Policy (optional)</label>
               <select
+                id="policy"
                 className="form-select"
                 value={form.policyId}
                 onChange={(e) => setForm({ ...form, policyId: e.target.value })}
@@ -194,8 +197,9 @@ export function FindingForm() {
               </div>
             </div>
             <div className="mb-3">
-              <label className="form-label">Assigned Officer</label>
+              <label className="form-label" htmlFor="assigned-officer">Assigned Officer</label>
               <select
+                id="assigned-officer"
                 className="form-select"
                 value={form.assignedOfficerId}
                 onChange={(e) => setForm({ ...form, assignedOfficerId: e.target.value })}
