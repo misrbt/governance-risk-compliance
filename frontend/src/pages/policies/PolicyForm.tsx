@@ -136,8 +136,9 @@ export function PolicyForm() {
               required
             />
             <div className="mb-3">
-              <label className="form-label">Type</label>
+              <label className="form-label" htmlFor="type">Type</label>
               <select
+                id="type"
                 className="form-select"
                 value={form.type}
                 onChange={(e) => setForm({ ...form, type: e.target.value as PolicyType })}

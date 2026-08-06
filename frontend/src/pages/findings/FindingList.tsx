@@ -55,8 +55,9 @@ export function FindingList() {
 
       <div className="d-flex gap-3 mb-3 flex-wrap align-items-end">
         <div>
-          <label className="form-label mb-1">Status</label>
+          <label className="form-label mb-1" htmlFor="status-filter">Status</label>
           <select
+            id="status-filter"
             className="form-select"
             value={statusFilter}
             onChange={(e) => setStatusFilter(e.target.value as FindingStatus | 'ALL')}

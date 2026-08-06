@@ -215,8 +215,9 @@ export function UserList() {
                 onChange={(e) => setForm({ ...form, position: e.target.value })}
               />
               <div className="mb-2">
-                <label className="form-label">Department</label>
+                <label className="form-label" htmlFor="department">Department</label>
                 <select
+                  id="department"
                   className="form-select"
                   value={form.departmentId}
                   onChange={(e) => setForm({ ...form, departmentId: e.target.value })}
@@ -230,8 +231,9 @@ export function UserList() {
                 </select>
               </div>
               <div className="mb-2">
-                <label className="form-label">Role</label>
+                <label className="form-label" htmlFor="role">Role</label>
                 <select
+                  id="role"
                   className="form-select"
                   value={form.roleId}
                   onChange={(e) => setForm({ ...form, roleId: e.target.value })}
@@ -245,8 +247,9 @@ export function UserList() {
                 </select>
               </div>
               <div className="mb-2">
-                <label className="form-label">Branch (required for Users role)</label>
+                <label className="form-label" htmlFor="branch">Branch (required for Users role)</label>
                 <select
+                  id="branch"
                   className="form-select"
                   value={form.branchId}
                   onChange={(e) => setForm({ ...form, branchId: e.target.value })}
