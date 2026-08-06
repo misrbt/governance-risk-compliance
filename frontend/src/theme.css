@@ -42,6 +42,13 @@ h1, h2, h3, h4, h5, h6 {
   --mdb-btn-active-color: #ffffff;
 }
 
+.btn-link {
+  --mdb-btn-color: var(--grc-navy);
+  --mdb-btn-hover-color: var(--grc-navy-light);
+  --mdb-btn-focus-color: var(--grc-navy-light);
+  --mdb-btn-active-color: var(--grc-navy-light);
+}
+
 /* MDB hardcodes its own blue (#3b71ca) on form-control focus states as literal
    hex values, not CSS variables, so every MDBInput/MDBTextArea's focus ring,
    floating label, and notched-outline border need an explicit override here. */
