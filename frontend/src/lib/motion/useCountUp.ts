@@ -2,11 +2,11 @@ import { useEffect, useRef, useState } from 'react'
 
 export function useCountUp(target: number, duration = 600): number {
   const [value, setValue] = useState(0)
-  const fromRef = useRef(0)
+  const currentRef = useRef(0)
   const frameRef = useRef<number | null>(null)
 
   useEffect(() => {
-    const from = fromRef.current
+    const from = currentRef.current
     if (from === target) {
       return
     }
@@ -16,11 +16,13 @@ export function useCountUp(target: number, duration = 600): number {
       const elapsed = now - startTime
       const progress = Math.min(1, elapsed / duration)
       const eased = 1 - Math.pow(1 - progress, 3)
-      setValue(from + (target - from) * eased)
+      const next = from + (target - from) * eased
+      currentRef.current = next
+      setValue(next)
       if (progress < 1) {
         frameRef.current = requestAnimationFrame(tick)
       } else {
-        fromRef.current = target
+        currentRef.current = target
         setValue(target)
       }
     }
