@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { Alert, Button, Card, Form } from 'react-bootstrap'
+import { MDBBtn, MDBCard, MDBCardBody, MDBInput, MDBRadio, MDBTextArea } from 'mdb-react-ui-kit'
 import { useNavigate } from 'react-router-dom'
 import { PageHeader } from '../../components/PageHeader'
 import { api } from '../../lib/api'
@@ -93,13 +93,18 @@ export function FindingForm() {
   return (
     <div>
       <PageHeader title="New Finding" />
-      <Card style={{ maxWidth: 720 }}>
-        <Card.Body>
-          {error && <Alert variant="danger">{error}</Alert>}
-          <Form onSubmit={(e) => void handleSubmit(e)}>
-            <Form.Group className="mb-3" controlId="branch">
-              <Form.Label>Branch Concerned</Form.Label>
-              <Form.Select
+      <MDBCard style={{ maxWidth: 720 }}>
+        <MDBCardBody>
+          {error && (
+            <div className="alert alert-danger" role="alert">
+              {error}
+            </div>
+          )}
+          <form onSubmit={(e) => void handleSubmit(e)}>
+            <div className="mb-3">
+              <label className="form-label">Branch Concerned</label>
+              <select
+                className="form-select"
                 value={form.branchId}
                 onChange={(e) => setForm({ ...form, branchId: e.target.value })}
                 required
@@ -110,11 +115,12 @@ export function FindingForm() {
                     {branch.branchName}
                   </option>
                 ))}
-              </Form.Select>
-            </Form.Group>
-            <Form.Group className="mb-3" controlId="personnel">
-              <Form.Label>Personnel</Form.Label>
-              <Form.Select
+              </select>
+            </div>
+            <div className="mb-3">
+              <label className="form-label">Personnel</label>
+              <select
+                className="form-select"
                 value={form.personnelId}
                 onChange={(e) => setForm({ ...form, personnelId: e.target.value })}
                 required
@@ -125,63 +131,60 @@ export function FindingForm() {
                     {p.fullName} {p.branch ? `(${p.branch.branchName})` : ''}
                   </option>
                 ))}
-              </Form.Select>
-            </Form.Group>
-            <Form.Group className="mb-3" controlId="description">
-              <Form.Label>Findings Description</Form.Label>
-              <Form.Control
-                as="textarea"
-                rows={4}
-                value={form.description}
-                onChange={(e) => setForm({ ...form, description: e.target.value })}
-                required
-              />
-            </Form.Group>
-            <Form.Group className="mb-3" controlId="recommendation">
-              <Form.Label>Recommendation</Form.Label>
-              <Form.Control
-                as="textarea"
-                rows={3}
-                value={form.recommendation}
-                onChange={(e) => setForm({ ...form, recommendation: e.target.value })}
-                required
-              />
-            </Form.Group>
-            <Form.Group className="mb-3" controlId="deadline">
-              <Form.Label>Deadline</Form.Label>
-              <Form.Control
-                type="date"
-                value={form.deadline}
-                onChange={(e) => setForm({ ...form, deadline: e.target.value })}
-                required
-              />
-            </Form.Group>
-            <Form.Group className="mb-3" controlId="policy">
-              <Form.Label>Tag with Policy (optional)</Form.Label>
-              <Form.Select value={form.policyId} onChange={(e) => setForm({ ...form, policyId: e.target.value })}>
+              </select>
+            </div>
+            <MDBTextArea
+              className="mb-3"
+              label="Findings Description"
+              rows={4}
+              value={form.description}
+              onChange={(e) => setForm({ ...form, description: e.target.value })}
+              required
+            />
+            <MDBTextArea
+              className="mb-3"
+              label="Recommendation"
+              rows={3}
+              value={form.recommendation}
+              onChange={(e) => setForm({ ...form, recommendation: e.target.value })}
+              required
+            />
+            <MDBInput
+              className="mb-3"
+              type="date"
+              label="Deadline"
+              value={form.deadline}
+              onChange={(e) => setForm({ ...form, deadline: e.target.value })}
+              required
+            />
+            <div className="mb-3">
+              <label className="form-label">Tag with Policy (optional)</label>
+              <select
+                className="form-select"
+                value={form.policyId}
+                onChange={(e) => setForm({ ...form, policyId: e.target.value })}
+              >
                 <option value="">None</option>
                 {policies.map((policy) => (
                   <option key={policy.id} value={policy.id}>
                     {policy.title}
                   </option>
                 ))}
-              </Form.Select>
-            </Form.Group>
-            <Form.Group className="mb-3">
-              <Form.Label>Owning Team</Form.Label>
+              </select>
+            </div>
+            <div className="mb-3">
+              <label className="form-label">Owning Team</label>
               <div>
-                <Form.Check
+                <MDBRadio
                   inline
-                  type="radio"
                   id="team-audit"
                   name="ownerTeam"
                   label="Audit"
                   checked={form.ownerTeam === 'AUDIT'}
                   onChange={() => setForm({ ...form, ownerTeam: 'AUDIT' })}
                 />
-                <Form.Check
+                <MDBRadio
                   inline
-                  type="radio"
                   id="team-compliance"
                   name="ownerTeam"
                   label="Compliance"
@@ -189,10 +192,11 @@ export function FindingForm() {
                   onChange={() => setForm({ ...form, ownerTeam: 'COMPLIANCE' })}
                 />
               </div>
-            </Form.Group>
-            <Form.Group className="mb-3" controlId="assignedOfficer">
-              <Form.Label>Assigned Officer</Form.Label>
-              <Form.Select
+            </div>
+            <div className="mb-3">
+              <label className="form-label">Assigned Officer</label>
+              <select
+                className="form-select"
                 value={form.assignedOfficerId}
                 onChange={(e) => setForm({ ...form, assignedOfficerId: e.target.value })}
                 required
@@ -203,20 +207,20 @@ export function FindingForm() {
                     {officer.fullName}
                   </option>
                 ))}
-              </Form.Select>
-            </Form.Group>
+              </select>
+            </div>
 
             <div className="d-flex gap-2">
-              <Button type="submit" disabled={submitting}>
+              <MDBBtn type="submit" disabled={submitting}>
                 {submitting ? 'Saving…' : 'Create Finding'}
-              </Button>
-              <Button variant="secondary" onClick={() => navigate(-1)}>
+              </MDBBtn>
+              <MDBBtn color="secondary" onClick={() => navigate(-1)}>
                 Cancel
-              </Button>
+              </MDBBtn>
             </div>
-          </Form>
-        </Card.Body>
-      </Card>
+          </form>
+        </MDBCardBody>
+      </MDBCard>
     </div>
   )
 }
