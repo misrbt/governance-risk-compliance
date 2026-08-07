@@ -1,17 +1,32 @@
 import { useEffect, useMemo, useState } from 'react'
-import { MDBBadge, MDBBtn, MDBInput, MDBSwitch, MDBTable, MDBTableBody, MDBTableHead } from 'mdb-react-ui-kit'
+import {
+  Box,
+  Button,
+  Chip,
+  FormControlLabel,
+  MenuItem,
+  Switch,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+  TextField,
+  Typography,
+} from '@mui/material'
 import { Link } from 'react-router-dom'
 import { PageHeader } from '../../components/PageHeader'
 import { api } from '../../lib/api'
 import { useAuth } from '../../lib/auth-context'
 import type { Policy, PolicyStatus, PolicyType } from './types'
 
-type MDBBadgeColor = 'primary' | 'secondary' | 'success' | 'danger' | 'warning' | 'info' | 'light' | 'dark' | 'white' | 'transparent'
+type ChipColor = 'default' | 'primary' | 'secondary' | 'error' | 'info' | 'success' | 'warning'
 
-const STATUS_COLOR: Record<PolicyStatus, MDBBadgeColor> = {
-  DRAFT: 'secondary',
+const STATUS_COLOR: Record<PolicyStatus, ChipColor> = {
+  DRAFT: 'default',
   PUBLISHED: 'success',
-  ARCHIVED: 'dark',
+  ARCHIVED: 'default',
 }
 
 export function PolicyList() {
@@ -52,110 +67,104 @@ export function PolicyList() {
         subtitle="Policy, memorandum, and circular repository"
         action={
           permissions.includes('policies.create') ? (
-            <MDBBtn tag={Link} to="/policies/new">
+            <Button variant="contained" component={Link} to="/policies/new">
               New Policy
-            </MDBBtn>
+            </Button>
           ) : undefined
         }
       />
 
-      <div className="d-flex gap-3 mb-3 flex-wrap align-items-end">
-        <div>
-          <label className="form-label mb-1" htmlFor="type-filter">Type</label>
-          <select
-            id="type-filter"
-            className="form-select"
-            value={typeFilter}
-            onChange={(e) => setTypeFilter(e.target.value as PolicyType | 'ALL')}
-          >
-            <option value="ALL">All types</option>
-            <option value="POLICY">Policy</option>
-            <option value="MEMORANDUM">Memorandum</option>
-            <option value="CIRCULAR">Circular</option>
-          </select>
-        </div>
-        <div>
-          <label className="form-label mb-1" htmlFor="status-filter">Status</label>
-          <select
-            id="status-filter"
-            className="form-select"
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value as PolicyStatus | 'ALL')}
-          >
-            <option value="ALL">All statuses</option>
-            <option value="DRAFT">Draft</option>
-            <option value="PUBLISHED">Published</option>
-            <option value="ARCHIVED">Archived</option>
-          </select>
-        </div>
-        <MDBInput
-          style={{ minWidth: '220px' }}
+      <Box sx={{ display: 'flex', gap: 2, mb: 3, flexWrap: 'wrap', alignItems: 'center' }}>
+        <TextField
+          select
+          label="Type"
+          sx={{ minWidth: 160 }}
+          value={typeFilter}
+          onChange={(e) => setTypeFilter(e.target.value as PolicyType | 'ALL')}
+        >
+          <MenuItem value="ALL">All types</MenuItem>
+          <MenuItem value="POLICY">Policy</MenuItem>
+          <MenuItem value="MEMORANDUM">Memorandum</MenuItem>
+          <MenuItem value="CIRCULAR">Circular</MenuItem>
+        </TextField>
+        <TextField
+          select
+          label="Status"
+          sx={{ minWidth: 160 }}
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value as PolicyStatus | 'ALL')}
+        >
+          <MenuItem value="ALL">All statuses</MenuItem>
+          <MenuItem value="DRAFT">Draft</MenuItem>
+          <MenuItem value="PUBLISHED">Published</MenuItem>
+          <MenuItem value="ARCHIVED">Archived</MenuItem>
+        </TextField>
+        <TextField
+          sx={{ minWidth: 220 }}
           label="Search"
           placeholder="Title or category"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
         />
-        <MDBSwitch
-          id="needs-ack-only"
+        <FormControlLabel
+          control={<Switch checked={needsAckOnly} onChange={(e) => setNeedsAckOnly(e.target.checked)} />}
           label="Needs my acknowledgement"
-          checked={needsAckOnly}
-          onChange={(e) => setNeedsAckOnly(e.target.checked)}
         />
-      </div>
+      </Box>
 
-      <MDBTable striped bordered hover>
-        <MDBTableHead>
-          <tr>
-            <th>Title</th>
-            <th>Type</th>
-            <th>Version</th>
-            <th>Status</th>
-            <th>Category</th>
-            <th>Published</th>
-            <th>My acknowledgement</th>
-            <th></th>
-          </tr>
-        </MDBTableHead>
-        <MDBTableBody>
-          {filtered.map((policy) => (
-            <tr key={policy.id}>
-              <td>{policy.title}</td>
-              <td>{policy.type}</td>
-              <td>v{policy.version}</td>
-              <td>
-                <MDBBadge color={STATUS_COLOR[policy.status]}>{policy.status}</MDBBadge>
-              </td>
-              <td>{policy.category ?? '—'}</td>
-              <td>{policy.publishedAt ? new Date(policy.publishedAt).toLocaleDateString() : '—'}</td>
-              <td>
-                {policy.status !== 'PUBLISHED' ? (
-                  '—'
-                ) : policy.myAcknowledgedAt ? (
-                  <MDBBadge color="success">Acknowledged</MDBBadge>
-                ) : policy.needsMyAcknowledgement ? (
-                  <MDBBadge color="warning" className="text-dark">
-                    Pending
-                  </MDBBadge>
-                ) : (
-                  '—'
-                )}
-              </td>
-              <td>
-                <MDBBtn tag={Link} to={`/policies/${policy.id}`} size="sm" color="primary" outline>
-                  View
-                </MDBBtn>
-              </td>
-            </tr>
-          ))}
-          {filtered.length === 0 && (
-            <tr>
-              <td colSpan={8} className="text-center text-muted">
-                No policies match the current filters.
-              </td>
-            </tr>
-          )}
-        </MDBTableBody>
-      </MDBTable>
+      <TableContainer>
+        <Table>
+          <TableHead>
+            <TableRow>
+              <TableCell>Title</TableCell>
+              <TableCell>Type</TableCell>
+              <TableCell>Version</TableCell>
+              <TableCell>Status</TableCell>
+              <TableCell>Category</TableCell>
+              <TableCell>Published</TableCell>
+              <TableCell>My acknowledgement</TableCell>
+              <TableCell></TableCell>
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {filtered.map((policy) => (
+              <TableRow key={policy.id} hover>
+                <TableCell>{policy.title}</TableCell>
+                <TableCell>{policy.type}</TableCell>
+                <TableCell>v{policy.version}</TableCell>
+                <TableCell>
+                  <Chip label={policy.status} color={STATUS_COLOR[policy.status]} size="small" />
+                </TableCell>
+                <TableCell>{policy.category ?? '—'}</TableCell>
+                <TableCell>{policy.publishedAt ? new Date(policy.publishedAt).toLocaleDateString() : '—'}</TableCell>
+                <TableCell>
+                  {policy.status !== 'PUBLISHED' ? (
+                    '—'
+                  ) : policy.myAcknowledgedAt ? (
+                    <Chip label="Acknowledged" color="success" size="small" />
+                  ) : policy.needsMyAcknowledgement ? (
+                    <Chip label="Pending" color="warning" size="small" />
+                  ) : (
+                    '—'
+                  )}
+                </TableCell>
+                <TableCell>
+                  <Button component={Link} to={`/policies/${policy.id}`} size="small" variant="outlined">
+                    View
+                  </Button>
+                </TableCell>
+              </TableRow>
+            ))}
+            {filtered.length === 0 && (
+              <TableRow>
+                <TableCell colSpan={8} align="center">
+                  <Typography color="text.secondary">No policies match the current filters.</Typography>
+                </TableCell>
+              </TableRow>
+            )}
+          </TableBody>
+        </Table>
+      </TableContainer>
     </div>
   )
 }
