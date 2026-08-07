@@ -1,14 +1,27 @@
 import { useEffect, useMemo, useState } from 'react'
-import { MDBBadge, MDBBtn, MDBInput, MDBTable, MDBTableBody, MDBTableHead } from 'mdb-react-ui-kit'
+import {
+  Box,
+  Button,
+  Chip,
+  MenuItem,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+  TextField,
+  Typography,
+} from '@mui/material'
 import { Link } from 'react-router-dom'
 import { PageHeader } from '../../components/PageHeader'
 import { api } from '../../lib/api'
 import { useAuth } from '../../lib/auth-context'
 import type { Finding, FindingStatus } from './types'
 
-type MDBBadgeColor = 'primary' | 'secondary' | 'success' | 'danger' | 'warning' | 'info' | 'light' | 'dark' | 'white' | 'transparent'
+type ChipColor = 'default' | 'primary' | 'secondary' | 'error' | 'info' | 'success' | 'warning'
 
-const STATUS_COLOR: Record<FindingStatus, MDBBadgeColor> = {
+const STATUS_COLOR: Record<FindingStatus, ChipColor> = {
   PENDING: 'warning',
   COMPLIED: 'info',
   VERIFIED_COMPLIANCE: 'success',
@@ -46,76 +59,76 @@ export function FindingList() {
         subtitle="Audit and Compliance findings monitoring"
         action={
           permissions.includes('findings.create') ? (
-            <MDBBtn tag={Link} to="/findings/new">
+            <Button variant="contained" component={Link} to="/findings/new">
               New Finding
-            </MDBBtn>
+            </Button>
           ) : undefined
         }
       />
 
-      <div className="d-flex gap-3 mb-3 flex-wrap align-items-end">
-        <div>
-          <label className="form-label mb-1" htmlFor="status-filter">Status</label>
-          <select
-            id="status-filter"
-            className="form-select"
-            value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value as FindingStatus | 'ALL')}
-          >
-            <option value="ALL">All statuses</option>
-            <option value="PENDING">Pending</option>
-            <option value="COMPLIED">Complied</option>
-            <option value="VERIFIED_COMPLIANCE">Verified Compliance</option>
-          </select>
-        </div>
-        <MDBInput
-          style={{ minWidth: '220px' }}
+      <Box sx={{ display: 'flex', gap: 2, mb: 3, flexWrap: 'wrap', alignItems: 'center' }}>
+        <TextField
+          select
+          label="Status"
+          sx={{ minWidth: 180 }}
+          value={statusFilter}
+          onChange={(e) => setStatusFilter(e.target.value as FindingStatus | 'ALL')}
+        >
+          <MenuItem value="ALL">All statuses</MenuItem>
+          <MenuItem value="PENDING">Pending</MenuItem>
+          <MenuItem value="COMPLIED">Complied</MenuItem>
+          <MenuItem value="VERIFIED_COMPLIANCE">Verified Compliance</MenuItem>
+        </TextField>
+        <TextField
+          sx={{ minWidth: 220 }}
           label="Branch"
           placeholder="Branch name"
           value={branchFilter}
           onChange={(e) => setBranchFilter(e.target.value)}
         />
-      </div>
+      </Box>
 
-      <MDBTable striped bordered hover>
-        <MDBTableHead>
-          <tr>
-            <th>Code</th>
-            <th>Branch</th>
-            <th>Personnel</th>
-            <th>Owner Team</th>
-            <th>Status</th>
-            <th>Deadline</th>
-            <th></th>
-          </tr>
-        </MDBTableHead>
-        <MDBTableBody>
-          {filtered.map((finding) => (
-            <tr key={finding.id}>
-              <td>{finding.code}</td>
-              <td>{finding.branch.branchName}</td>
-              <td>{finding.personnel.fullName}</td>
-              <td>{finding.ownerTeam}</td>
-              <td>
-                <MDBBadge color={STATUS_COLOR[finding.status]}>{finding.status.replace('_', ' ')}</MDBBadge>
-              </td>
-              <td>{new Date(finding.deadline).toLocaleDateString()}</td>
-              <td>
-                <MDBBtn tag={Link} to={`/findings/${finding.id}`} size="sm" color="primary" outline>
-                  View
-                </MDBBtn>
-              </td>
-            </tr>
-          ))}
-          {filtered.length === 0 && (
-            <tr>
-              <td colSpan={7} className="text-center text-muted">
-                No findings match the current filters.
-              </td>
-            </tr>
-          )}
-        </MDBTableBody>
-      </MDBTable>
+      <TableContainer>
+        <Table>
+          <TableHead>
+            <TableRow>
+              <TableCell>Code</TableCell>
+              <TableCell>Branch</TableCell>
+              <TableCell>Personnel</TableCell>
+              <TableCell>Owner Team</TableCell>
+              <TableCell>Status</TableCell>
+              <TableCell>Deadline</TableCell>
+              <TableCell></TableCell>
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {filtered.map((finding) => (
+              <TableRow key={finding.id} hover>
+                <TableCell>{finding.code}</TableCell>
+                <TableCell>{finding.branch.branchName}</TableCell>
+                <TableCell>{finding.personnel.fullName}</TableCell>
+                <TableCell>{finding.ownerTeam}</TableCell>
+                <TableCell>
+                  <Chip label={finding.status.replace('_', ' ')} color={STATUS_COLOR[finding.status]} size="small" />
+                </TableCell>
+                <TableCell>{new Date(finding.deadline).toLocaleDateString()}</TableCell>
+                <TableCell>
+                  <Button component={Link} to={`/findings/${finding.id}`} size="small" variant="outlined">
+                    View
+                  </Button>
+                </TableCell>
+              </TableRow>
+            ))}
+            {filtered.length === 0 && (
+              <TableRow>
+                <TableCell colSpan={7} align="center">
+                  <Typography color="text.secondary">No findings match the current filters.</Typography>
+                </TableCell>
+              </TableRow>
+            )}
+          </TableBody>
+        </Table>
+      </TableContainer>
     </div>
   )
 }
