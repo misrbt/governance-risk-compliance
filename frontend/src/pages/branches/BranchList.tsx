@@ -1,19 +1,22 @@
 import { useEffect, useState } from 'react'
+import CloseIcon from '@mui/icons-material/Close'
 import {
-  MDBBadge,
-  MDBBtn,
-  MDBInput,
-  MDBModal,
-  MDBModalBody,
-  MDBModalContent,
-  MDBModalDialog,
-  MDBModalFooter,
-  MDBModalHeader,
-  MDBModalTitle,
-  MDBTable,
-  MDBTableBody,
-  MDBTableHead,
-} from 'mdb-react-ui-kit'
+  Alert,
+  Button,
+  Chip,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  IconButton,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+  TextField,
+} from '@mui/material'
 import { PageHeader } from '../../components/PageHeader'
 import { api } from '../../lib/api'
 import { getApiErrorMessage } from '../../lib/getApiErrorMessage'
@@ -82,80 +85,89 @@ export function BranchList() {
 
   return (
     <div>
-      <PageHeader title="Branches" action={<MDBBtn onClick={openCreate}>Add Branch</MDBBtn>} />
-      <MDBTable striped bordered hover>
-        <MDBTableHead>
-          <tr>
-            <th>Name</th>
-            <th>Code</th>
-            <th>Address</th>
-            <th>Status</th>
-            <th></th>
-          </tr>
-        </MDBTableHead>
-        <MDBTableBody>
-          {branches.map((branch) => (
-            <tr key={branch.id}>
-              <td>{branch.branchName}</td>
-              <td>{branch.branchCode}</td>
-              <td>{branch.address ?? '—'}</td>
-              <td>
-                <MDBBadge color={branch.status === 'ACTIVE' ? 'success' : 'secondary'}>{branch.status}</MDBBadge>
-              </td>
-              <td>
-                <MDBBtn size="sm" color="primary" outline className="me-2" onClick={() => openEdit(branch)}>
-                  Edit
-                </MDBBtn>
-                <MDBBtn size="sm" color="danger" outline onClick={() => void toggleStatus(branch)}>
-                  {branch.status === 'ACTIVE' ? 'Deactivate' : 'Activate'}
-                </MDBBtn>
-              </td>
-            </tr>
-          ))}
-        </MDBTableBody>
-      </MDBTable>
+      <PageHeader
+        title="Branches"
+        action={
+          <Button variant="contained" onClick={openCreate}>
+            Add Branch
+          </Button>
+        }
+      />
+      <TableContainer>
+        <Table>
+          <TableHead>
+            <TableRow>
+              <TableCell>Name</TableCell>
+              <TableCell>Code</TableCell>
+              <TableCell>Address</TableCell>
+              <TableCell>Status</TableCell>
+              <TableCell></TableCell>
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {branches.map((branch) => (
+              <TableRow key={branch.id} hover>
+                <TableCell>{branch.branchName}</TableCell>
+                <TableCell>{branch.branchCode}</TableCell>
+                <TableCell>{branch.address ?? '—'}</TableCell>
+                <TableCell>
+                  <Chip label={branch.status} color={branch.status === 'ACTIVE' ? 'success' : 'default'} size="small" />
+                </TableCell>
+                <TableCell>
+                  <Button size="small" variant="outlined" sx={{ mr: 1 }} onClick={() => openEdit(branch)}>
+                    Edit
+                  </Button>
+                  <Button size="small" variant="outlined" color="error" onClick={() => void toggleStatus(branch)}>
+                    {branch.status === 'ACTIVE' ? 'Deactivate' : 'Activate'}
+                  </Button>
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </TableContainer>
 
-      <MDBModal open={show} onClose={() => setShow(false)} tabIndex="-1">
-        <MDBModalDialog>
-          <MDBModalContent>
-            <MDBModalHeader>
-              <MDBModalTitle>{editingId !== null ? 'Edit Branch' : 'Add Branch'}</MDBModalTitle>
-              <button type="button" className="btn-close" aria-label="Close" onClick={() => setShow(false)}></button>
-            </MDBModalHeader>
-            <MDBModalBody>
-              {error && (
-                <div className="alert alert-danger" role="alert">
-                  {error}
-                </div>
-              )}
-              <MDBInput
-                className="mb-2"
-                label="Branch name"
-                value={form.branchName}
-                onChange={(e) => setForm({ ...form, branchName: e.target.value })}
-              />
-              <MDBInput
-                className="mb-2"
-                label="Branch code"
-                value={form.branchCode}
-                onChange={(e) => setForm({ ...form, branchCode: e.target.value })}
-              />
-              <MDBInput
-                className="mb-2"
-                label="Address"
-                value={form.address}
-                onChange={(e) => setForm({ ...form, address: e.target.value })}
-              />
-            </MDBModalBody>
-            <MDBModalFooter>
-              <MDBBtn color="secondary" onClick={() => setShow(false)}>
-                Cancel
-              </MDBBtn>
-              <MDBBtn onClick={() => void handleSubmit()}>Save</MDBBtn>
-            </MDBModalFooter>
-          </MDBModalContent>
-        </MDBModalDialog>
-      </MDBModal>
+      <Dialog open={show} onClose={() => setShow(false)} fullWidth maxWidth="sm">
+        <DialogTitle>
+          {editingId !== null ? 'Edit Branch' : 'Add Branch'}
+          <IconButton aria-label="close" onClick={() => setShow(false)} sx={{ position: 'absolute', right: 8, top: 8 }}>
+            <CloseIcon />
+          </IconButton>
+        </DialogTitle>
+        <DialogContent>
+          {error && (
+            <Alert severity="error" sx={{ mb: 2 }}>
+              {error}
+            </Alert>
+          )}
+          <TextField
+            fullWidth
+            sx={{ mb: 2, mt: 1 }}
+            label="Branch name"
+            value={form.branchName}
+            onChange={(e) => setForm({ ...form, branchName: e.target.value })}
+          />
+          <TextField
+            fullWidth
+            sx={{ mb: 2 }}
+            label="Branch code"
+            value={form.branchCode}
+            onChange={(e) => setForm({ ...form, branchCode: e.target.value })}
+          />
+          <TextField
+            fullWidth
+            label="Address"
+            value={form.address}
+            onChange={(e) => setForm({ ...form, address: e.target.value })}
+          />
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setShow(false)}>Cancel</Button>
+          <Button variant="contained" onClick={() => void handleSubmit()}>
+            Save
+          </Button>
+        </DialogActions>
+      </Dialog>
     </div>
   )
 }
