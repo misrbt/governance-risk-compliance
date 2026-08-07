@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { Grid } from '@mui/material'
 import { PageHeader } from '../../components/PageHeader'
 import { StatCard } from '../../components/StatCard'
 import { ProgressCard } from '../../components/ProgressCard'
@@ -14,14 +15,13 @@ interface DashboardStats {
 interface PlaceholderMetric {
   label: string
   percent: number
-  color: string
 }
 
 const PLACEHOLDER_METRICS: PlaceholderMetric[] = [
-  { label: 'Compliance Rate', percent: 78, color: '#d4af37' },
-  { label: 'Findings Resolved', percent: 62, color: '#0b1f3a' },
-  { label: 'Policy Coverage', percent: 85, color: '#d4af37' },
-  { label: 'Branch Audit Progress', percent: 54, color: '#0b1f3a' },
+  { label: 'Compliance Rate', percent: 78 },
+  { label: 'Findings Resolved', percent: 62 },
+  { label: 'Policy Coverage', percent: 85 },
+  { label: 'Branch Audit Progress', percent: 54 },
 ]
 
 export function Dashboard() {
@@ -46,20 +46,28 @@ export function Dashboard() {
   return (
     <div>
       <PageHeader title="Dashboard" subtitle="Overview of your GRC system" />
-      <div className="grc-progress-grid mb-4">
+      <Grid container spacing={2} sx={{ mb: 4 }}>
         <StaggerList>
           {PLACEHOLDER_METRICS.map((metric) => (
-            <ProgressCard key={metric.label} label={metric.label} percent={metric.percent} color={metric.color} />
+            <Grid key={metric.label} size={{ xs: 12, sm: 6, md: 3 }}>
+              <ProgressCard label={metric.label} percent={metric.percent} />
+            </Grid>
           ))}
         </StaggerList>
-      </div>
-      <div className="grc-stat-grid">
+      </Grid>
+      <Grid container spacing={2}>
         <StaggerList>
-          <StatCard value={stats.users} label="Total Users" />
-          <StatCard value={stats.branches} label="Branches" />
-          <StatCard value={stats.roles} label="Roles" />
+          <Grid size={{ xs: 12, sm: 4 }}>
+            <StatCard value={stats.users} label="Total Users" />
+          </Grid>
+          <Grid size={{ xs: 12, sm: 4 }}>
+            <StatCard value={stats.branches} label="Branches" />
+          </Grid>
+          <Grid size={{ xs: 12, sm: 4 }}>
+            <StatCard value={stats.roles} label="Roles" />
+          </Grid>
         </StaggerList>
-      </div>
+      </Grid>
     </div>
   )
 }
