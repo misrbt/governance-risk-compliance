@@ -1,19 +1,22 @@
 import { useEffect, useState } from 'react'
+import CloseIcon from '@mui/icons-material/Close'
 import {
-  MDBBadge,
-  MDBBtn,
-  MDBInput,
-  MDBModal,
-  MDBModalBody,
-  MDBModalContent,
-  MDBModalDialog,
-  MDBModalFooter,
-  MDBModalHeader,
-  MDBModalTitle,
-  MDBTable,
-  MDBTableBody,
-  MDBTableHead,
-} from 'mdb-react-ui-kit'
+  Alert,
+  Button,
+  Chip,
+  Dialog,
+  DialogActions,
+  DialogContent,
+  DialogTitle,
+  IconButton,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+  TextField,
+} from '@mui/material'
 import { PageHeader } from '../../components/PageHeader'
 import { api } from '../../lib/api'
 import { getApiErrorMessage } from '../../lib/getApiErrorMessage'
@@ -78,61 +81,70 @@ export function DepartmentList() {
 
   return (
     <div>
-      <PageHeader title="Departments" action={<MDBBtn onClick={openCreate}>Add Department</MDBBtn>} />
-      <MDBTable striped bordered hover>
-        <MDBTableHead>
-          <tr>
-            <th>Name</th>
-            <th>Status</th>
-            <th></th>
-          </tr>
-        </MDBTableHead>
-        <MDBTableBody>
-          {departments.map((department) => (
-            <tr key={department.id}>
-              <td>{department.name}</td>
-              <td>
-                <MDBBadge color={department.status === 'ACTIVE' ? 'success' : 'secondary'}>
-                  {department.status}
-                </MDBBadge>
-              </td>
-              <td>
-                <MDBBtn size="sm" color="primary" outline className="me-2" onClick={() => openEdit(department)}>
-                  Edit
-                </MDBBtn>
-                <MDBBtn size="sm" color="danger" outline onClick={() => void toggleStatus(department)}>
-                  {department.status === 'ACTIVE' ? 'Deactivate' : 'Activate'}
-                </MDBBtn>
-              </td>
-            </tr>
-          ))}
-        </MDBTableBody>
-      </MDBTable>
+      <PageHeader
+        title="Departments"
+        action={
+          <Button variant="contained" onClick={openCreate}>
+            Add Department
+          </Button>
+        }
+      />
+      <TableContainer>
+        <Table>
+          <TableHead>
+            <TableRow>
+              <TableCell>Name</TableCell>
+              <TableCell>Status</TableCell>
+              <TableCell></TableCell>
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {departments.map((department) => (
+              <TableRow key={department.id} hover>
+                <TableCell>{department.name}</TableCell>
+                <TableCell>
+                  <Chip
+                    label={department.status}
+                    color={department.status === 'ACTIVE' ? 'success' : 'default'}
+                    size="small"
+                  />
+                </TableCell>
+                <TableCell>
+                  <Button size="small" variant="outlined" sx={{ mr: 1 }} onClick={() => openEdit(department)}>
+                    Edit
+                  </Button>
+                  <Button size="small" variant="outlined" color="error" onClick={() => void toggleStatus(department)}>
+                    {department.status === 'ACTIVE' ? 'Deactivate' : 'Activate'}
+                  </Button>
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </TableContainer>
 
-      <MDBModal open={show} onClose={() => setShow(false)} tabIndex="-1">
-        <MDBModalDialog>
-          <MDBModalContent>
-            <MDBModalHeader>
-              <MDBModalTitle>{editing ? 'Edit Department' : 'Add Department'}</MDBModalTitle>
-              <button type="button" className="btn-close" aria-label="Close" onClick={() => setShow(false)}></button>
-            </MDBModalHeader>
-            <MDBModalBody>
-              {error && (
-                <div className="alert alert-danger" role="alert">
-                  {error}
-                </div>
-              )}
-              <MDBInput label="Name" value={name} onChange={(e) => setName(e.target.value)} />
-            </MDBModalBody>
-            <MDBModalFooter>
-              <MDBBtn color="secondary" onClick={() => setShow(false)}>
-                Cancel
-              </MDBBtn>
-              <MDBBtn onClick={() => void handleSubmit()}>Save</MDBBtn>
-            </MDBModalFooter>
-          </MDBModalContent>
-        </MDBModalDialog>
-      </MDBModal>
+      <Dialog open={show} onClose={() => setShow(false)} fullWidth maxWidth="sm">
+        <DialogTitle>
+          {editing ? 'Edit Department' : 'Add Department'}
+          <IconButton aria-label="close" onClick={() => setShow(false)} sx={{ position: 'absolute', right: 8, top: 8 }}>
+            <CloseIcon />
+          </IconButton>
+        </DialogTitle>
+        <DialogContent>
+          {error && (
+            <Alert severity="error" sx={{ mb: 2 }}>
+              {error}
+            </Alert>
+          )}
+          <TextField fullWidth sx={{ mt: 1 }} label="Name" value={name} onChange={(e) => setName(e.target.value)} />
+        </DialogContent>
+        <DialogActions>
+          <Button onClick={() => setShow(false)}>Cancel</Button>
+          <Button variant="contained" onClick={() => void handleSubmit()}>
+            Save
+          </Button>
+        </DialogActions>
+      </Dialog>
     </div>
   )
 }
