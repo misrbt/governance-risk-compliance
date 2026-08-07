@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { MDBBtn, MDBCard, MDBCardBody, MDBInput } from 'mdb-react-ui-kit'
+import { Alert, Box, Button, Card, CardContent, TextField } from '@mui/material'
 import { PageHeader } from '../components/PageHeader'
 import { api } from '../lib/api'
 import { getApiErrorMessage } from '../lib/getApiErrorMessage'
@@ -37,51 +37,54 @@ export function ChangePassword() {
   }
 
   return (
-    <div>
+    <Box>
       <PageHeader title="Change Password" subtitle="Update the password for your account" />
-      <MDBCard style={{ maxWidth: 480 }}>
-        <MDBCardBody>
+      <Card sx={{ maxWidth: 480 }}>
+        <CardContent>
           {error && (
-            <div className="alert alert-danger" role="alert">
+            <Alert severity="error" sx={{ mb: 2 }}>
               {error}
-            </div>
+            </Alert>
           )}
           {success && (
-            <div className="alert alert-success" role="alert">
+            <Alert severity="success" sx={{ mb: 2 }}>
               Password changed successfully.
-            </div>
+            </Alert>
           )}
-          <form onSubmit={handleSubmit}>
-            <MDBInput
-              className="mb-3"
+          <Box component="form" onSubmit={handleSubmit}>
+            <TextField
+              fullWidth
+              sx={{ mb: 2 }}
               type="password"
               label="Current password"
               value={currentPassword}
               onChange={(e) => setCurrentPassword(e.target.value)}
               required
             />
-            <MDBInput
-              className="mb-3"
+            <TextField
+              fullWidth
+              sx={{ mb: 2 }}
               type="password"
               label="New password"
               value={newPassword}
               onChange={(e) => setNewPassword(e.target.value)}
               required
             />
-            <MDBInput
-              className="mb-3"
+            <TextField
+              fullWidth
+              sx={{ mb: 2 }}
               type="password"
               label="Confirm new password"
               value={confirmPassword}
               onChange={(e) => setConfirmPassword(e.target.value)}
               required
             />
-            <MDBBtn type="submit" disabled={submitting}>
+            <Button type="submit" variant="contained" disabled={submitting}>
               {submitting ? 'Saving…' : 'Change password'}
-            </MDBBtn>
-          </form>
-        </MDBCardBody>
-      </MDBCard>
-    </div>
+            </Button>
+          </Box>
+        </CardContent>
+      </Card>
+    </Box>
   )
 }
