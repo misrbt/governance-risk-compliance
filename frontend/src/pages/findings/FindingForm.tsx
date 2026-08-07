@@ -1,5 +1,16 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { MDBBtn, MDBCard, MDBCardBody, MDBInput, MDBRadio, MDBTextArea } from 'mdb-react-ui-kit'
+import {
+  Alert,
+  Box,
+  Button,
+  Card,
+  CardContent,
+  FormControlLabel,
+  MenuItem,
+  Radio,
+  RadioGroup,
+  TextField,
+} from '@mui/material'
 import { useNavigate } from 'react-router-dom'
 import { PageHeader } from '../../components/PageHeader'
 import { api } from '../../lib/api'
@@ -93,138 +104,126 @@ export function FindingForm() {
   return (
     <div>
       <PageHeader title="New Finding" />
-      <MDBCard style={{ maxWidth: 720 }}>
-        <MDBCardBody>
+      <Card sx={{ maxWidth: 720 }}>
+        <CardContent>
           {error && (
-            <div className="alert alert-danger" role="alert">
+            <Alert severity="error" sx={{ mb: 2 }}>
               {error}
-            </div>
+            </Alert>
           )}
-          <form onSubmit={(e) => void handleSubmit(e)}>
-            <div className="mb-3">
-              <label className="form-label" htmlFor="branch">Branch Concerned</label>
-              <select
-                id="branch"
-                className="form-select"
-                value={form.branchId}
-                onChange={(e) => setForm({ ...form, branchId: e.target.value })}
-                required
-              >
-                <option value="">Select branch…</option>
-                {branches.map((branch) => (
-                  <option key={branch.id} value={branch.id}>
-                    {branch.branchName}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="mb-3">
-              <label className="form-label" htmlFor="personnel">Personnel</label>
-              <select
-                id="personnel"
-                className="form-select"
-                value={form.personnelId}
-                onChange={(e) => setForm({ ...form, personnelId: e.target.value })}
-                required
-              >
-                <option value="">Select personnel…</option>
-                {personnel.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.fullName} {p.branch ? `(${p.branch.branchName})` : ''}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <MDBTextArea
-              className="mb-3"
-              label="Findings Description"
+          <Box component="form" onSubmit={(e) => void handleSubmit(e)}>
+            <TextField
+              select
+              fullWidth
+              sx={{ mb: 2 }}
+              label="Branch Concerned"
+              value={form.branchId}
+              onChange={(e) => setForm({ ...form, branchId: e.target.value })}
+              required
+            >
+              <MenuItem value="">Select branch…</MenuItem>
+              {branches.map((branch) => (
+                <MenuItem key={branch.id} value={String(branch.id)}>
+                  {branch.branchName}
+                </MenuItem>
+              ))}
+            </TextField>
+            <TextField
+              select
+              fullWidth
+              sx={{ mb: 2 }}
+              label="Personnel"
+              value={form.personnelId}
+              onChange={(e) => setForm({ ...form, personnelId: e.target.value })}
+              required
+            >
+              <MenuItem value="">Select personnel…</MenuItem>
+              {personnel.map((p) => (
+                <MenuItem key={p.id} value={String(p.id)}>
+                  {p.fullName} {p.branch ? `(${p.branch.branchName})` : ''}
+                </MenuItem>
+              ))}
+            </TextField>
+            <TextField
+              fullWidth
+              multiline
               rows={4}
+              sx={{ mb: 2 }}
+              label="Findings Description"
               value={form.description}
               onChange={(e) => setForm({ ...form, description: e.target.value })}
               required
             />
-            <MDBTextArea
-              className="mb-3"
-              label="Recommendation"
+            <TextField
+              fullWidth
+              multiline
               rows={3}
+              sx={{ mb: 2 }}
+              label="Recommendation"
               value={form.recommendation}
               onChange={(e) => setForm({ ...form, recommendation: e.target.value })}
               required
             />
-            <MDBInput
-              className="mb-3"
+            <TextField
+              fullWidth
+              sx={{ mb: 2 }}
               type="date"
               label="Deadline"
               value={form.deadline}
               onChange={(e) => setForm({ ...form, deadline: e.target.value })}
               required
+              slotProps={{ inputLabel: { shrink: true } }}
             />
-            <div className="mb-3">
-              <label className="form-label" htmlFor="policy">Tag with Policy (optional)</label>
-              <select
-                id="policy"
-                className="form-select"
-                value={form.policyId}
-                onChange={(e) => setForm({ ...form, policyId: e.target.value })}
-              >
-                <option value="">None</option>
-                {policies.map((policy) => (
-                  <option key={policy.id} value={policy.id}>
-                    {policy.title}
-                  </option>
-                ))}
-              </select>
-            </div>
-            <div className="mb-3">
-              <label className="form-label">Owning Team</label>
-              <div>
-                <MDBRadio
-                  inline
-                  id="team-audit"
-                  name="ownerTeam"
-                  label="Audit"
-                  checked={form.ownerTeam === 'AUDIT'}
-                  onChange={() => setForm({ ...form, ownerTeam: 'AUDIT' })}
-                />
-                <MDBRadio
-                  inline
-                  id="team-compliance"
-                  name="ownerTeam"
-                  label="Compliance"
-                  checked={form.ownerTeam === 'COMPLIANCE'}
-                  onChange={() => setForm({ ...form, ownerTeam: 'COMPLIANCE' })}
-                />
-              </div>
-            </div>
-            <div className="mb-3">
-              <label className="form-label" htmlFor="assigned-officer">Assigned Officer</label>
-              <select
-                id="assigned-officer"
-                className="form-select"
-                value={form.assignedOfficerId}
-                onChange={(e) => setForm({ ...form, assignedOfficerId: e.target.value })}
-                required
-              >
-                <option value="">Select officer…</option>
-                {officers.map((officer) => (
-                  <option key={officer.id} value={officer.id}>
-                    {officer.fullName}
-                  </option>
-                ))}
-              </select>
-            </div>
+            <TextField
+              select
+              fullWidth
+              sx={{ mb: 2 }}
+              label="Tag with Policy (optional)"
+              value={form.policyId}
+              onChange={(e) => setForm({ ...form, policyId: e.target.value })}
+            >
+              <MenuItem value="">None</MenuItem>
+              {policies.map((policy) => (
+                <MenuItem key={policy.id} value={String(policy.id)}>
+                  {policy.title}
+                </MenuItem>
+              ))}
+            </TextField>
+            <RadioGroup
+              row
+              sx={{ mb: 2 }}
+              value={form.ownerTeam}
+              onChange={(e) => setForm({ ...form, ownerTeam: e.target.value as FindingOwnerTeam })}
+            >
+              <FormControlLabel value="AUDIT" control={<Radio />} label="Audit" />
+              <FormControlLabel value="COMPLIANCE" control={<Radio />} label="Compliance" />
+            </RadioGroup>
+            <TextField
+              select
+              fullWidth
+              sx={{ mb: 2 }}
+              label="Assigned Officer"
+              value={form.assignedOfficerId}
+              onChange={(e) => setForm({ ...form, assignedOfficerId: e.target.value })}
+              required
+            >
+              <MenuItem value="">Select officer…</MenuItem>
+              {officers.map((officer) => (
+                <MenuItem key={officer.id} value={String(officer.id)}>
+                  {officer.fullName}
+                </MenuItem>
+              ))}
+            </TextField>
 
-            <div className="d-flex gap-2">
-              <MDBBtn type="submit" disabled={submitting}>
+            <Box sx={{ display: 'flex', gap: 1 }}>
+              <Button type="submit" variant="contained" disabled={submitting}>
                 {submitting ? 'Saving…' : 'Create Finding'}
-              </MDBBtn>
-              <MDBBtn color="secondary" onClick={() => navigate(-1)}>
-                Cancel
-              </MDBBtn>
-            </div>
-          </form>
-        </MDBCardBody>
-      </MDBCard>
+              </Button>
+              <Button onClick={() => navigate(-1)}>Cancel</Button>
+            </Box>
+          </Box>
+        </CardContent>
+      </Card>
     </div>
   )
 }
