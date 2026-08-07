@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { MDBBtn, MDBCheckbox, MDBTable, MDBTableBody, MDBTableHead } from 'mdb-react-ui-kit'
+import { Box, Button, Checkbox, Table, TableBody, TableCell, TableContainer, TableHead, TableRow } from '@mui/material'
 import { PageHeader } from '../../components/PageHeader'
 import { api } from '../../lib/api'
 
@@ -68,40 +68,48 @@ export function RolePermissions() {
   return (
     <div>
       <PageHeader title="Roles & Permissions" />
-      <MDBTable bordered responsive>
-        <MDBTableHead>
-          <tr>
-            <th>Permission</th>
-            {roles.map((role) => (
-              <th key={role.id} className="text-center">
-                {role.name}
-              </th>
-            ))}
-          </tr>
-        </MDBTableHead>
-        <MDBTableBody>
-          {permissions.map((permission) => (
-            <tr key={permission.id}>
-              <td>{permission.key}</td>
+      <TableContainer sx={{ mb: 2 }}>
+        <Table size="small">
+          <TableHead>
+            <TableRow>
+              <TableCell>Permission</TableCell>
               {roles.map((role) => (
-                <td key={role.id} className="text-center">
-                  <MDBCheckbox
-                    checked={selected[role.id]?.has(permission.id) ?? false}
-                    onChange={() => toggle(role.id, permission.id)}
-                  />
-                </td>
+                <TableCell key={role.id} align="center">
+                  {role.name}
+                </TableCell>
               ))}
-            </tr>
-          ))}
-        </MDBTableBody>
-      </MDBTable>
-      <div className="d-flex gap-2">
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {permissions.map((permission) => (
+              <TableRow key={permission.id}>
+                <TableCell>{permission.key}</TableCell>
+                {roles.map((role) => (
+                  <TableCell key={role.id} align="center">
+                    <Checkbox
+                      checked={selected[role.id]?.has(permission.id) ?? false}
+                      onChange={() => toggle(role.id, permission.id)}
+                    />
+                  </TableCell>
+                ))}
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </TableContainer>
+      <Box sx={{ display: 'flex', gap: 1 }}>
         {roles.map((role) => (
-          <MDBBtn key={role.id} size="sm" disabled={savingRoleId === role.id} onClick={() => void save(role.id)}>
+          <Button
+            key={role.id}
+            size="small"
+            variant="contained"
+            disabled={savingRoleId === role.id}
+            onClick={() => void save(role.id)}
+          >
             Save {role.name}
-          </MDBBtn>
+          </Button>
         ))}
-      </div>
+      </Box>
     </div>
   )
 }
