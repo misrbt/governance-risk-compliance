@@ -1,4 +1,5 @@
-import { MDBDropdown, MDBDropdownItem, MDBDropdownMenu, MDBDropdownToggle } from 'mdb-react-ui-kit'
+import { useState, type MouseEvent } from 'react'
+import { Avatar, Box, ButtonBase, Menu, MenuItem, Typography } from '@mui/material'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../lib/auth-context'
 
@@ -12,33 +13,49 @@ function getInitials(fullName: string): string {
 export function UserMenu() {
   const { user, logout } = useAuth()
   const navigate = useNavigate()
+  const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null)
 
   if (!user) {
     return null
   }
 
   async function handleLogout(): Promise<void> {
+    setAnchorEl(null)
     await logout()
     navigate('/login', { replace: true })
   }
 
+  function handleChangePassword(): void {
+    setAnchorEl(null)
+    navigate('/change-password')
+  }
+
   return (
-    <MDBDropdown>
-      <MDBDropdownToggle tag="button" type="button" className="grc-user-menu-toggle" id="grc-user-menu-toggle">
-        <span className="grc-user-menu-avatar">{getInitials(user.fullName)}</span>
-        <span className="grc-user-menu-info">
-          <span className="grc-user-menu-name">{user.fullName}</span>
-          <span className="grc-user-menu-role">{user.role.name}</span>
-        </span>
-      </MDBDropdownToggle>
-      <MDBDropdownMenu responsive="end">
-        <MDBDropdownItem link onClick={() => navigate('/change-password')}>
-          Change Password
-        </MDBDropdownItem>
-        <MDBDropdownItem link onClick={() => void handleLogout()}>
-          Logout
-        </MDBDropdownItem>
-      </MDBDropdownMenu>
-    </MDBDropdown>
+    <Box>
+      <ButtonBase
+        onClick={(e: MouseEvent<HTMLElement>) => setAnchorEl(e.currentTarget)}
+        sx={{ display: 'flex', alignItems: 'center', gap: 1, borderRadius: 1, px: 1, py: 0.5 }}
+      >
+        <Avatar sx={{ width: 36, height: 36, fontSize: '0.85rem' }}>{getInitials(user.fullName)}</Avatar>
+        <Box sx={{ textAlign: 'left' }}>
+          <Typography variant="body2" sx={{ fontWeight: 600, lineHeight: 1.2 }}>
+            {user.fullName}
+          </Typography>
+          <Typography variant="caption" color="text.secondary" sx={{ lineHeight: 1.2, display: 'block' }}>
+            {user.role.name}
+          </Typography>
+        </Box>
+      </ButtonBase>
+      <Menu
+        anchorEl={anchorEl}
+        open={Boolean(anchorEl)}
+        onClose={() => setAnchorEl(null)}
+        anchorOrigin={{ vertical: 'bottom', horizontal: 'right' }}
+        transformOrigin={{ vertical: 'top', horizontal: 'right' }}
+      >
+        <MenuItem onClick={handleChangePassword}>Change Password</MenuItem>
+        <MenuItem onClick={() => void handleLogout()}>Logout</MenuItem>
+      </Menu>
+    </Box>
   )
 }
