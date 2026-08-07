@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react'
-import { MDBBtn, MDBCard, MDBCardBody, MDBInput } from 'mdb-react-ui-kit'
+import { Alert, Box, Button, Card, CardContent, TextField, Typography } from '@mui/material'
 import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../lib/auth-context'
 import { FadeIn } from '../lib/motion/FadeIn'
@@ -27,33 +27,45 @@ export function Login() {
   }
 
   return (
-    <div
-      className="d-flex"
-      style={{ minHeight: '100vh', background: 'linear-gradient(135deg, var(--grc-navy) 0%, var(--grc-navy-light) 100%)' }}
-    >
-      <div className="d-none d-lg-flex flex-column justify-content-center flex-grow-1 p-5" style={{ color: '#ffffff' }}>
-        <h1 style={{ fontFamily: 'var(--grc-font-serif)', maxWidth: 480 }}>Governance, Risk &amp; Compliance System</h1>
-        <p className="text-white-50" style={{ maxWidth: 440 }}>
+    <Box sx={{ display: 'flex', minHeight: '100vh' }}>
+      <Box
+        sx={{
+          display: { xs: 'none', lg: 'flex' },
+          flexDirection: 'column',
+          justifyContent: 'center',
+          flexGrow: 1,
+          p: 5,
+          color: '#ffffff',
+          bgcolor: 'primary.dark',
+        }}
+      >
+        <Typography variant="h3" sx={{ maxWidth: 480, mb: 2 }}>
+          Governance, Risk &amp; Compliance System
+        </Typography>
+        <Typography sx={{ maxWidth: 440, color: 'rgba(255,255,255,0.75)' }}>
           Securely manage governance, risk, compliance, audits, and internal controls from one centralized platform.
-        </p>
-      </div>
-      <div className="d-flex align-items-center justify-content-center flex-grow-1 p-4" style={{ backgroundColor: '#ffffff' }}>
-        <FadeIn className="w-100" delayMs={80}>
-          <MDBCard style={{ width: 380, maxWidth: '100%' }}>
-            <MDBCardBody>
-              <h4 className="mb-1" style={{ fontFamily: 'var(--grc-font-serif)' }}>
+        </Typography>
+      </Box>
+      <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'center', flexGrow: 1, p: 4, bgcolor: '#ffffff' }}>
+        <FadeIn delayMs={80}>
+          <Card sx={{ width: 380, maxWidth: '100%' }}>
+            <CardContent>
+              <Typography variant="h6" sx={{ mb: 0.5 }}>
                 Welcome back
-              </h4>
-              <p className="text-muted mb-3">Sign in to access your account</p>
+              </Typography>
+              <Typography variant="body2" color="text.secondary" sx={{ mb: 3 }}>
+                Sign in to access your account
+              </Typography>
               {error && (
-                <div className="alert alert-danger" role="alert">
+                <Alert severity="error" sx={{ mb: 2 }}>
                   {error}
-                </div>
+                </Alert>
               )}
-              <form onSubmit={handleSubmit}>
+              <Box component="form" onSubmit={handleSubmit}>
                 <FadeIn delayMs={140}>
-                  <MDBInput
-                    className="mb-3"
+                  <TextField
+                    fullWidth
+                    sx={{ mb: 2 }}
                     type="email"
                     label="Email"
                     value={email}
@@ -62,8 +74,9 @@ export function Login() {
                   />
                 </FadeIn>
                 <FadeIn delayMs={200}>
-                  <MDBInput
-                    className="mb-3"
+                  <TextField
+                    fullWidth
+                    sx={{ mb: 2 }}
                     type="password"
                     label="Password"
                     value={password}
@@ -71,14 +84,14 @@ export function Login() {
                     required
                   />
                 </FadeIn>
-                <MDBBtn type="submit" className="w-100" disabled={submitting}>
+                <Button type="submit" fullWidth variant="contained" disabled={submitting}>
                   {submitting ? 'Signing in…' : 'Sign in'}
-                </MDBBtn>
-              </form>
-            </MDBCardBody>
-          </MDBCard>
+                </Button>
+              </Box>
+            </CardContent>
+          </Card>
         </FadeIn>
-      </div>
-    </div>
+      </Box>
+    </Box>
   )
 }
