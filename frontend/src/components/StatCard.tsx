@@ -1,3 +1,4 @@
+import { Card, CardContent, Typography } from '@mui/material'
 import { useCountUp } from '../lib/motion/useCountUp'
 
 interface StatCardProps {
@@ -10,9 +11,15 @@ export function StatCard({ value, label }: StatCardProps) {
   const display = typeof value === 'number' ? animated : value
 
   return (
-    <div className="grc-stat-card">
-      <div className="grc-stat-card__value">{display}</div>
-      <div className="grc-stat-card__label">{label}</div>
-    </div>
+    <Card>
+      <CardContent>
+        <Typography variant="h4" component="div" sx={{ fontWeight: 700 }}>
+          {display}
+        </Typography>
+        <Typography variant="body2" color="text.secondary">
+          {label}
+        </Typography>
+      </CardContent>
+    </Card>
   )
 }
