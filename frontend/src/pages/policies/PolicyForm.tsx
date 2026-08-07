@@ -1,5 +1,18 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { MDBBtn, MDBCard, MDBCardBody, MDBCheckbox, MDBInput, MDBRadio, MDBTextArea } from 'mdb-react-ui-kit'
+import {
+  Alert,
+  Box,
+  Button,
+  Card,
+  CardContent,
+  Checkbox,
+  FormControlLabel,
+  MenuItem,
+  Radio,
+  RadioGroup,
+  TextField,
+  Typography,
+} from '@mui/material'
 import { useNavigate, useParams } from 'react-router-dom'
 import { PageHeader } from '../../components/PageHeader'
 import { api } from '../../lib/api'
@@ -114,124 +127,134 @@ export function PolicyForm() {
   }
 
   if (loading) {
-    return <div className="p-5 text-center text-muted">Loading…</div>
+    return (
+      <Box sx={{ p: 5, textAlign: 'center' }}>
+        <Typography color="text.secondary">Loading…</Typography>
+      </Box>
+    )
   }
 
   return (
     <div>
       <PageHeader title={isEditing ? 'Edit Policy Draft' : 'New Policy'} />
-      <MDBCard style={{ maxWidth: 720 }}>
-        <MDBCardBody>
+      <Card sx={{ maxWidth: 720 }}>
+        <CardContent>
           {error && (
-            <div className="alert alert-danger" role="alert">
+            <Alert severity="error" sx={{ mb: 2 }}>
               {error}
-            </div>
+            </Alert>
           )}
-          <form onSubmit={(e) => void handleSubmit(e)}>
-            <MDBInput
-              className="mb-3"
+          <Box component="form" onSubmit={(e) => void handleSubmit(e)}>
+            <TextField
+              fullWidth
+              sx={{ mb: 2 }}
               label="Title"
               value={form.title}
               onChange={(e) => setForm({ ...form, title: e.target.value })}
               required
             />
-            <div className="mb-3">
-              <label className="form-label" htmlFor="type">Type</label>
-              <select
-                id="type"
-                className="form-select"
-                value={form.type}
-                onChange={(e) => setForm({ ...form, type: e.target.value as PolicyType })}
-              >
-                <option value="POLICY">Policy</option>
-                <option value="MEMORANDUM">Memorandum</option>
-                <option value="CIRCULAR">Circular</option>
-              </select>
-            </div>
-            <MDBInput
-              className="mb-3"
+            <TextField
+              select
+              fullWidth
+              sx={{ mb: 2 }}
+              label="Type"
+              value={form.type}
+              onChange={(e) => setForm({ ...form, type: e.target.value as PolicyType })}
+            >
+              <MenuItem value="POLICY">Policy</MenuItem>
+              <MenuItem value="MEMORANDUM">Memorandum</MenuItem>
+              <MenuItem value="CIRCULAR">Circular</MenuItem>
+            </TextField>
+            <TextField
+              fullWidth
+              sx={{ mb: 2 }}
               label="Category (optional)"
               value={form.category}
               onChange={(e) => setForm({ ...form, category: e.target.value })}
             />
-            <MDBTextArea
-              className="mb-3"
-              label="Description"
+            <TextField
+              fullWidth
+              multiline
               rows={5}
+              sx={{ mb: 2 }}
+              label="Description"
               value={form.description}
               onChange={(e) => setForm({ ...form, description: e.target.value })}
               required
             />
 
-            <div className="mb-3">
-              <label className="form-label">Target audience</label>
-              <div>
-                <MDBRadio
-                  inline
-                  id="scope-all"
-                  name="targetScope"
-                  label="Whole organization"
-                  checked={form.targetScope === 'ALL'}
-                  onChange={() => setForm({ ...form, targetScope: 'ALL' })}
-                />
-                <MDBRadio
-                  inline
-                  id="scope-specific"
-                  name="targetScope"
-                  label="Specific departments/branches"
-                  checked={form.targetScope === 'SPECIFIC'}
-                  onChange={() => setForm({ ...form, targetScope: 'SPECIFIC' })}
-                />
-              </div>
-            </div>
+            <Typography variant="body2" sx={{ mb: 1, fontWeight: 600 }}>
+              Target audience
+            </Typography>
+            <RadioGroup
+              row
+              sx={{ mb: 2 }}
+              value={form.targetScope}
+              onChange={(e) => setForm({ ...form, targetScope: e.target.value as PolicyTargetScope })}
+            >
+              <FormControlLabel value="ALL" control={<Radio />} label="Whole organization" />
+              <FormControlLabel value="SPECIFIC" control={<Radio />} label="Specific departments/branches" />
+            </RadioGroup>
 
             {form.targetScope === 'SPECIFIC' && (
-              <div className="d-flex gap-4 mb-3">
-                <div>
-                  <label className="form-label">Departments</label>
-                  <div style={{ maxHeight: 180, overflowY: 'auto' }}>
+              <Box sx={{ display: 'flex', gap: 4, mb: 2 }}>
+                <Box>
+                  <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                    Departments
+                  </Typography>
+                  <Box sx={{ maxHeight: 180, overflowY: 'auto' }}>
                     {departments.map((department) => (
-                      <MDBCheckbox
+                      <FormControlLabel
                         key={department.id}
-                        id={`dept-${department.id}`}
+                        sx={{ display: 'flex' }}
+                        control={
+                          <Checkbox
+                            checked={form.targetDepartmentIds.includes(department.id)}
+                            onChange={() => toggleDepartment(department.id)}
+                          />
+                        }
                         label={department.name}
-                        checked={form.targetDepartmentIds.includes(department.id)}
-                        onChange={() => toggleDepartment(department.id)}
                       />
                     ))}
-                  </div>
-                </div>
-                <div>
-                  <label className="form-label">Branches</label>
-                  <div style={{ maxHeight: 180, overflowY: 'auto' }}>
+                  </Box>
+                </Box>
+                <Box>
+                  <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                    Branches
+                  </Typography>
+                  <Box sx={{ maxHeight: 180, overflowY: 'auto' }}>
                     {branches.map((branch) => (
-                      <MDBCheckbox
+                      <FormControlLabel
                         key={branch.id}
-                        id={`branch-${branch.id}`}
+                        sx={{ display: 'flex' }}
+                        control={
+                          <Checkbox
+                            checked={form.targetBranchIds.includes(branch.id)}
+                            onChange={() => toggleBranch(branch.id)}
+                          />
+                        }
                         label={branch.branchName}
-                        checked={form.targetBranchIds.includes(branch.id)}
-                        onChange={() => toggleBranch(branch.id)}
                       />
                     ))}
-                  </div>
-                </div>
-              </div>
+                  </Box>
+                </Box>
+              </Box>
             )}
 
-            <div className="d-flex gap-2">
-              <MDBBtn type="submit" disabled={submitting}>
+            <Box sx={{ display: 'flex', gap: 1 }}>
+              <Button type="submit" variant="contained" disabled={submitting}>
                 {submitting ? 'Saving…' : 'Save draft'}
-              </MDBBtn>
-              <MDBBtn color="secondary" onClick={() => navigate(-1)}>
-                Cancel
-              </MDBBtn>
-            </div>
+              </Button>
+              <Button onClick={() => navigate(-1)}>Cancel</Button>
+            </Box>
             {!isEditing && (
-              <p className="text-muted mt-3 mb-0">You can attach documents and publish once the draft is saved.</p>
+              <Typography variant="body2" color="text.secondary" sx={{ mt: 2 }}>
+                You can attach documents and publish once the draft is saved.
+              </Typography>
             )}
-          </form>
-        </MDBCardBody>
-      </MDBCard>
+          </Box>
+        </CardContent>
+      </Card>
     </div>
   )
 }
