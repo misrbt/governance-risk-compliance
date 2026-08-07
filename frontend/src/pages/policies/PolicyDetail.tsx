@@ -1,5 +1,19 @@
 import { useEffect, useState } from 'react'
-import { MDBBadge, MDBBtn, MDBListGroup, MDBListGroupItem, MDBTable, MDBTableBody, MDBTableHead } from 'mdb-react-ui-kit'
+import {
+  Alert,
+  Box,
+  Button,
+  Chip,
+  List,
+  ListItem,
+  Table,
+  TableBody,
+  TableCell,
+  TableContainer,
+  TableHead,
+  TableRow,
+  Typography,
+} from '@mui/material'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { PageHeader } from '../../components/PageHeader'
 import { api } from '../../lib/api'
@@ -7,12 +21,12 @@ import { getApiErrorMessage } from '../../lib/getApiErrorMessage'
 import { useAuth } from '../../lib/auth-context'
 import type { Policy, PolicyStatus } from './types'
 
-type MDBBadgeColor = 'primary' | 'secondary' | 'success' | 'danger' | 'warning' | 'info' | 'light' | 'dark' | 'white' | 'transparent'
+type ChipColor = 'default' | 'primary' | 'secondary' | 'error' | 'info' | 'success' | 'warning'
 
-const STATUS_COLOR: Record<PolicyStatus, MDBBadgeColor> = {
-  DRAFT: 'secondary',
+const STATUS_COLOR: Record<PolicyStatus, ChipColor> = {
+  DRAFT: 'default',
   PUBLISHED: 'success',
-  ARCHIVED: 'dark',
+  ARCHIVED: 'default',
 }
 
 interface AcknowledgementRow {
@@ -155,7 +169,11 @@ export function PolicyDetail() {
   }
 
   if (!policy) {
-    return <div className="p-5 text-center text-muted">Loading…</div>
+    return (
+      <Box sx={{ p: 5, textAlign: 'center' }}>
+        <Typography color="text.secondary">Loading…</Typography>
+      </Box>
+    )
   }
 
   const canEdit = policy.status === 'DRAFT' && permissions.includes('policies.edit')
@@ -171,58 +189,56 @@ export function PolicyDetail() {
         title={policy.title}
         subtitle={`${policy.type} · v${policy.version}`}
         action={
-          <div className="d-flex gap-2">
+          <Box sx={{ display: 'flex', gap: 1 }}>
             {canEdit && (
-              <MDBBtn tag={Link} to={`/policies/${policy.id}/edit`} color="primary" outline>
+              <Button component={Link} to={`/policies/${policy.id}/edit`} variant="outlined">
                 Edit
-              </MDBBtn>
+              </Button>
             )}
             {canPublish && (
-              <MDBBtn onClick={() => void handlePublish()} disabled={busy}>
+              <Button variant="contained" onClick={() => void handlePublish()} disabled={busy}>
                 Publish
-              </MDBBtn>
+              </Button>
             )}
             {canNewVersion && (
-              <MDBBtn onClick={() => void handleNewVersion()} disabled={busy} color="secondary" outline>
+              <Button variant="outlined" onClick={() => void handleNewVersion()} disabled={busy}>
                 Start New Version
-              </MDBBtn>
+              </Button>
             )}
             {canDelete && (
-              <MDBBtn onClick={() => void handleDelete()} disabled={busy} color="danger" outline>
+              <Button variant="outlined" color="error" onClick={() => void handleDelete()} disabled={busy}>
                 Delete
-              </MDBBtn>
+              </Button>
             )}
             {canAcknowledge && (
-              <MDBBtn onClick={() => void handleAcknowledge()} disabled={busy} color="success">
+              <Button variant="contained" color="success" onClick={() => void handleAcknowledge()} disabled={busy}>
                 Acknowledge
-              </MDBBtn>
+              </Button>
             )}
-          </div>
+          </Box>
         }
       />
 
       {error && (
-        <div className="alert alert-danger" role="alert">
+        <Alert severity="error" sx={{ mb: 2 }}>
           {error}
-        </div>
+        </Alert>
       )}
 
-      <div className="d-flex gap-2 align-items-center mb-3">
-        <MDBBadge color={STATUS_COLOR[policy.status]}>{policy.status}</MDBBadge>
-        {policy.category && (
-          <MDBBadge color="light" className="text-dark">
-            {policy.category}
-          </MDBBadge>
-        )}
+      <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', mb: 2 }}>
+        <Chip label={policy.status} color={STATUS_COLOR[policy.status]} size="small" />
+        {policy.category && <Chip label={policy.category} variant="outlined" size="small" />}
         {policy.status === 'PUBLISHED' && policy.myAcknowledgedAt && (
-          <MDBBadge color="success">You acknowledged this</MDBBadge>
+          <Chip label="You acknowledged this" color="success" size="small" />
         )}
-      </div>
+      </Box>
 
-      <p style={{ whiteSpace: 'pre-wrap' }}>{policy.description}</p>
+      <Typography sx={{ whiteSpace: 'pre-wrap' }}>{policy.description}</Typography>
 
-      <div className="mb-3">
-        <strong>Target audience: </strong>
+      <Box sx={{ my: 2 }}>
+        <Typography component="span" sx={{ fontWeight: 700 }}>
+          Target audience:{' '}
+        </Typography>
         {policy.targetScope === 'ALL' ? (
           'Whole organization'
         ) : policy.targets.length === 0 ? (
@@ -233,108 +249,128 @@ export function PolicyDetail() {
             .filter(Boolean)
             .join(', ')
         )}
-      </div>
+      </Box>
 
-      <h5>Attachments</h5>
-      <MDBListGroup className="mb-2">
+      <Typography variant="h6" sx={{ mt: 3 }}>
+        Attachments
+      </Typography>
+      <List sx={{ mb: 1 }}>
         {policy.attachments.map((attachment) => (
-          <MDBListGroupItem key={attachment.id} className="d-flex justify-content-between align-items-center">
-            <a href={downloadUrl(attachment.id)}>{attachment.fileName}</a>
-            <div className="d-flex align-items-center gap-2">
-              <span className="text-muted">{formatBytes(attachment.fileSize)}</span>
+          <ListItem
+            key={attachment.id}
+            sx={{ display: 'flex', justifyContent: 'space-between', borderBottom: 1, borderColor: 'divider' }}
+          >
+            <Box component="a" href={downloadUrl(attachment.id)}>
+              {attachment.fileName}
+            </Box>
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+              <Typography variant="body2" color="text.secondary">
+                {formatBytes(attachment.fileSize)}
+              </Typography>
               {canUpload && (
-                <MDBBtn size="sm" color="danger" outline onClick={() => void handleRemoveAttachment(attachment.id)}>
+                <Button
+                  size="small"
+                  variant="outlined"
+                  color="error"
+                  onClick={() => void handleRemoveAttachment(attachment.id)}
+                >
                   Remove
-                </MDBBtn>
+                </Button>
               )}
-            </div>
-          </MDBListGroupItem>
+            </Box>
+          </ListItem>
         ))}
-        {policy.attachments.length === 0 && <MDBListGroupItem className="text-muted">No attachments</MDBListGroupItem>}
-      </MDBListGroup>
+        {policy.attachments.length === 0 && (
+          <ListItem>
+            <Typography color="text.secondary">No attachments</Typography>
+          </ListItem>
+        )}
+      </List>
 
       {canUpload && (
-        <div className="d-flex gap-2 align-items-center mb-4">
-          <input
-            type="file"
-            onChange={(e) => setSelectedFile(e.target.files?.[0] ?? null)}
-            className="form-control"
-            style={{ maxWidth: 320 }}
-          />
-          <MDBBtn onClick={() => void handleUpload()} disabled={!selectedFile || uploading}>
+        <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', mb: 3 }}>
+          <input type="file" onChange={(e) => setSelectedFile(e.target.files?.[0] ?? null)} />
+          <Button variant="contained" onClick={() => void handleUpload()} disabled={!selectedFile || uploading}>
             {uploading ? 'Uploading…' : 'Upload'}
-          </MDBBtn>
-        </div>
+          </Button>
+        </Box>
       )}
 
-      <h5>Version history</h5>
-      <MDBTable striped bordered small className="mb-4">
-        <MDBTableHead>
-          <tr>
-            <th>Version</th>
-            <th>Status</th>
-            <th>Published</th>
-            <th></th>
-          </tr>
-        </MDBTableHead>
-        <MDBTableBody>
-          {versions.map((v) => (
-            <tr key={v.id}>
-              <td>v{v.version}</td>
-              <td>
-                <MDBBadge color={STATUS_COLOR[v.status]}>{v.status}</MDBBadge>
-              </td>
-              <td>{v.publishedAt ? new Date(v.publishedAt).toLocaleDateString() : '—'}</td>
-              <td>
-                {v.id === policy.id ? (
-                  <span className="text-muted">Current view</span>
-                ) : (
-                  <Link to={`/policies/${v.id}`}>View</Link>
-                )}
-              </td>
-            </tr>
-          ))}
-        </MDBTableBody>
-      </MDBTable>
+      <Typography variant="h6">Version history</Typography>
+      <TableContainer sx={{ mb: 3 }}>
+        <Table size="small">
+          <TableHead>
+            <TableRow>
+              <TableCell>Version</TableCell>
+              <TableCell>Status</TableCell>
+              <TableCell>Published</TableCell>
+              <TableCell></TableCell>
+            </TableRow>
+          </TableHead>
+          <TableBody>
+            {versions.map((v) => (
+              <TableRow key={v.id}>
+                <TableCell>v{v.version}</TableCell>
+                <TableCell>
+                  <Chip label={v.status} color={STATUS_COLOR[v.status]} size="small" />
+                </TableCell>
+                <TableCell>{v.publishedAt ? new Date(v.publishedAt).toLocaleDateString() : '—'}</TableCell>
+                <TableCell>
+                  {v.id === policy.id ? (
+                    <Typography variant="body2" color="text.secondary">
+                      Current view
+                    </Typography>
+                  ) : (
+                    <Link to={`/policies/${v.id}`}>View</Link>
+                  )}
+                </TableCell>
+              </TableRow>
+            ))}
+          </TableBody>
+        </Table>
+      </TableContainer>
 
       {isOfficer && (
         <>
-          <h5>Acknowledgement status ({policy._count.acknowledgements} acknowledged)</h5>
-          <MDBTable striped bordered small>
-            <MDBTableHead>
-              <tr>
-                <th>Name</th>
-                <th>Department / Branch</th>
-                <th>Acknowledged</th>
-              </tr>
-            </MDBTableHead>
-            <MDBTableBody>
-              {(ackStatus ?? []).map((row) => (
-                <tr key={row.id}>
-                  <td>
-                    {row.fullName} <span className="text-muted">({row.email})</span>
-                  </td>
-                  <td>{row.department?.name ?? row.branch?.branchName ?? '—'}</td>
-                  <td>
-                    {row.acknowledgedAt ? (
-                      new Date(row.acknowledgedAt).toLocaleString()
-                    ) : (
-                      <MDBBadge color="warning" className="text-dark">
-                        Pending
-                      </MDBBadge>
-                    )}
-                  </td>
-                </tr>
-              ))}
-              {(ackStatus ?? []).length === 0 && (
-                <tr>
-                  <td colSpan={3} className="text-center text-muted">
-                    No targeted users
-                  </td>
-                </tr>
-              )}
-            </MDBTableBody>
-          </MDBTable>
+          <Typography variant="h6">Acknowledgement status ({policy._count.acknowledgements} acknowledged)</Typography>
+          <TableContainer>
+            <Table size="small">
+              <TableHead>
+                <TableRow>
+                  <TableCell>Name</TableCell>
+                  <TableCell>Department / Branch</TableCell>
+                  <TableCell>Acknowledged</TableCell>
+                </TableRow>
+              </TableHead>
+              <TableBody>
+                {(ackStatus ?? []).map((row) => (
+                  <TableRow key={row.id}>
+                    <TableCell>
+                      {row.fullName}{' '}
+                      <Typography component="span" variant="body2" color="text.secondary">
+                        ({row.email})
+                      </Typography>
+                    </TableCell>
+                    <TableCell>{row.department?.name ?? row.branch?.branchName ?? '—'}</TableCell>
+                    <TableCell>
+                      {row.acknowledgedAt ? (
+                        new Date(row.acknowledgedAt).toLocaleString()
+                      ) : (
+                        <Chip label="Pending" color="warning" size="small" />
+                      )}
+                    </TableCell>
+                  </TableRow>
+                ))}
+                {(ackStatus ?? []).length === 0 && (
+                  <TableRow>
+                    <TableCell colSpan={3} align="center">
+                      <Typography color="text.secondary">No targeted users</Typography>
+                    </TableCell>
+                  </TableRow>
+                )}
+              </TableBody>
+            </Table>
+          </TableContainer>
         </>
       )}
     </div>
