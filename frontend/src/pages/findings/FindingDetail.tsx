@@ -14,6 +14,7 @@ import {
   TextField,
   Typography,
 } from '@mui/material'
+import AccessTimeOutlinedIcon from '@mui/icons-material/AccessTimeOutlined'
 import FactCheckOutlinedIcon from '@mui/icons-material/FactCheckOutlined'
 import GavelOutlinedIcon from '@mui/icons-material/GavelOutlined'
 import { useNavigate, useParams } from 'react-router-dom'
@@ -52,6 +53,47 @@ function formatBytes(bytes: number | null): string {
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
 }
+
+type UrgencyTone = 'safe' | 'warning' | 'overdue'
+
+const URGENCY_TONE: Record<UrgencyTone, { bgcolor: string; color: string }> = {
+  safe: { bgcolor: '#e8f5ee', color: '#1e7d4e' },
+  warning: { bgcolor: '#fff4e0', color: '#a15c00' },
+  overdue: { bgcolor: '#fdecea', color: '#c62828' },
+}
+
+function getDeadlineUrgency(deadline: string): { tone: UrgencyTone; label: string } {
+  const daysLeft = Math.ceil((new Date(deadline).getTime() - Date.now()) / 86_400_000)
+  if (daysLeft < 0) {
+    const overdueDays = Math.abs(daysLeft)
+    return { tone: 'overdue', label: `Overdue by ${overdueDays} day${overdueDays === 1 ? '' : 's'}` }
+  }
+  if (daysLeft === 0) return { tone: 'overdue', label: 'Due today' }
+  if (daysLeft <= 7) return { tone: 'warning', label: `${daysLeft} day${daysLeft === 1 ? '' : 's'} left` }
+  return { tone: 'safe', label: `${daysLeft} days left` }
+}
+
+function DeadlineBadge({ deadline }: { deadline: string }) {
+  const { tone, label } = getDeadlineUrgency(deadline)
+  return (
+    <Chip
+      icon={<AccessTimeOutlinedIcon sx={{ fontSize: '15px !important' }} />}
+      label={label}
+      size="small"
+      sx={{ fontWeight: 700, ...URGENCY_TONE[tone] }}
+    />
+  )
+}
+
+const fieldLabelSx = {
+  display: 'block',
+  fontSize: '0.7rem',
+  fontWeight: 700,
+  color: 'text.secondary',
+  textTransform: 'uppercase',
+  letterSpacing: '0.04em',
+  mb: 0.5,
+} as const
 
 export function FindingDetail() {
   const { id } = useParams<{ id: string }>()
@@ -187,11 +229,14 @@ export function FindingDetail() {
         title={finding.code}
         subtitle={`${finding.branch.branchName} · ${finding.personnel.fullName}`}
         action={
-          canEdit && !editing ? (
-            <Button variant="outlined" onClick={() => setEditing(true)}>
-              Edit
-            </Button>
-          ) : undefined
+          <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 1 }}>
+            <DeadlineBadge deadline={finding.deadline} />
+            {canEdit && !editing && (
+              <Button variant="outlined" size="small" onClick={() => setEditing(true)}>
+                Edit
+              </Button>
+            )}
+          </Box>
         }
       />
 
@@ -201,36 +246,34 @@ export function FindingDetail() {
         </Alert>
       )}
 
+      <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'center', flexWrap: 'wrap', mb: 3 }}>
+        <Box
+          sx={{
+            width: 36,
+            height: 36,
+            borderRadius: 1.5,
+            flexShrink: 0,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'center',
+            bgcolor: teamMeta.bg,
+          }}
+        >
+          <TeamIcon sx={{ fontSize: 18, color: teamMeta.color }} />
+        </Box>
+        <Chip
+          label={finding.status.replace('_', ' ')}
+          size="small"
+          sx={{ fontWeight: 700, ...CHIP_STYLE[finding.status] }}
+        />
+        <Chip label={finding.ownerTeam} size="small" sx={{ fontWeight: 700, ...CHIP_STYLE[finding.ownerTeam] }} />
+        {finding.policy && (
+          <Chip label={finding.policy.title} size="small" sx={{ fontWeight: 700, ...CHIP_STYLE.POLICY_TAG }} />
+        )}
+      </Box>
+
       <Card elevation={0} sx={cardSx}>
         <CardContent>
-          <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'flex-start', mb: 2 }}>
-            <Box
-              sx={{
-                width: 36,
-                height: 36,
-                borderRadius: 1.5,
-                flexShrink: 0,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-                bgcolor: teamMeta.bg,
-              }}
-            >
-              <TeamIcon sx={{ fontSize: 18, color: teamMeta.color }} />
-            </Box>
-            <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
-              <Chip
-                label={finding.status.replace('_', ' ')}
-                size="small"
-                sx={{ fontWeight: 700, ...CHIP_STYLE[finding.status] }}
-              />
-              <Chip label={finding.ownerTeam} size="small" sx={{ fontWeight: 700, ...CHIP_STYLE[finding.ownerTeam] }} />
-              {finding.policy && (
-                <Chip label={finding.policy.title} size="small" sx={{ fontWeight: 700, ...CHIP_STYLE.POLICY_TAG }} />
-              )}
-            </Box>
-          </Box>
-
           {editing ? (
             <Box component="form" onSubmit={(e) => void handleSaveEdit(e)}>
               <TextField
@@ -271,17 +314,26 @@ export function FindingDetail() {
               </Box>
             </Box>
           ) : (
-            <>
-              <Typography sx={{ whiteSpace: 'pre-wrap' }}>{finding.description}</Typography>
-              <Typography color="text.secondary" sx={{ mt: 1 }}>
-                <strong>Recommendation: </strong>
-                {finding.recommendation}
-              </Typography>
-              <Typography color="text.secondary">
-                <strong>Deadline: </strong>
-                {new Date(finding.deadline).toLocaleDateString()}
-              </Typography>
-            </>
+            <Box sx={{ display: 'grid', gridTemplateColumns: { xs: '1fr', sm: '1fr 1fr' }, gap: 2 }}>
+              <Box sx={{ gridColumn: '1 / -1' }}>
+                <Typography component="span" sx={fieldLabelSx}>
+                  Description
+                </Typography>
+                <Typography sx={{ whiteSpace: 'pre-wrap' }}>{finding.description}</Typography>
+              </Box>
+              <Box>
+                <Typography component="span" sx={fieldLabelSx}>
+                  Recommendation
+                </Typography>
+                <Typography color="text.secondary">{finding.recommendation}</Typography>
+              </Box>
+              <Box>
+                <Typography component="span" sx={fieldLabelSx}>
+                  Deadline
+                </Typography>
+                <Typography color="text.secondary">{new Date(finding.deadline).toLocaleDateString()}</Typography>
+              </Box>
+            </Box>
           )}
         </CardContent>
       </Card>
