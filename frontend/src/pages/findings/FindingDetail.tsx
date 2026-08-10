@@ -148,8 +148,8 @@ function ConversationBubble({
               width: 22,
               height: 22,
               fontSize: '0.65rem',
-              bgcolor: isRight ? '#e6f7f5' : '#eef2ff',
-              color: isRight ? '#0f8f7f' : '#4f5fd1',
+              bgcolor: isRight ? CHIP_STYLE.COMPLIANCE.bgcolor : CHIP_STYLE.AUDIT.bgcolor,
+              color: isRight ? CHIP_STYLE.COMPLIANCE.color : CHIP_STYLE.AUDIT.color,
             }}
           >
             {initials(name)}
