@@ -4,13 +4,16 @@ import { CssBaseline, ThemeProvider } from '@mui/material'
 import './index.css'
 import './theme.css'
 import { theme } from './theme'
+import { ToastProvider } from './lib/ToastContext'
 import App from './App.tsx'
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <ThemeProvider theme={theme}>
       <CssBaseline />
-      <App />
+      <ToastProvider>
+        <App />
+      </ToastProvider>
     </ThemeProvider>
   </StrictMode>,
 )
