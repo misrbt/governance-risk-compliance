@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import CloseIcon from '@mui/icons-material/Close'
 import {
   Alert,
+  Box,
   Button,
   Chip,
   Dialog,
@@ -15,12 +16,16 @@ import {
   TableCell,
   TableContainer,
   TableHead,
+  TablePagination,
   TableRow,
   TextField,
+  Typography,
 } from '@mui/material'
 import { PageHeader } from '../../components/PageHeader'
+import { SortableTableCell } from '../../components/SortableTableCell'
 import { api } from '../../lib/api'
 import { getApiErrorMessage } from '../../lib/getApiErrorMessage'
+import { compareStrings, useDataTable } from '../../lib/useDataTable'
 
 interface UserRow {
   id: number
@@ -63,6 +68,11 @@ export function UserList() {
   const [editing, setEditing] = useState(false)
   const [form, setForm] = useState(emptyForm)
   const [error, setError] = useState<string | null>(null)
+
+  const [departmentFilter, setDepartmentFilter] = useState('ALL')
+  const [branchFilter, setBranchFilter] = useState('ALL')
+  const [roleFilter, setRoleFilter] = useState('ALL')
+  const [statusFilter, setStatusFilter] = useState<'ALL' | 'ACTIVE' | 'INACTIVE'>('ALL')
 
   async function loadAll(): Promise<void> {
     const [usersRes, deptRes, branchRes, rolesRes] = await Promise.allSettled([
@@ -138,6 +148,41 @@ export function UserList() {
     await loadAll()
   }
 
+  const filterFn = (user: UserRow): boolean => {
+    if (departmentFilter !== 'ALL' && String(user.department.id) !== departmentFilter) return false
+    if (branchFilter !== 'ALL' && String(user.branch?.id ?? '') !== branchFilter) return false
+    if (roleFilter !== 'ALL' && String(user.role.id) !== roleFilter) return false
+    if (statusFilter !== 'ALL' && user.status !== statusFilter) return false
+    return true
+  }
+
+  const sortComparators: Record<string, (a: UserRow, b: UserRow) => number> = {
+    fullName: (a, b) => compareStrings(a.fullName, b.fullName),
+    email: (a, b) => compareStrings(a.email, b.email),
+    position: (a, b) => compareStrings(a.position, b.position),
+    department: (a, b) => compareStrings(a.department.name, b.department.name),
+    branch: (a, b) => compareStrings(a.branch?.branchName ?? '', b.branch?.branchName ?? ''),
+    role: (a, b) => compareStrings(a.role.name, b.role.name),
+    status: (a, b) => compareStrings(a.status, b.status),
+  }
+
+  const {
+    search,
+    setSearch,
+    sortKey,
+    sortDirection,
+    handleSort,
+    page,
+    rowsPerPage,
+    handlePageChange,
+    handleRowsPerPageChange,
+    resetPage,
+    pagedRows,
+    filteredCount,
+  } = useDataTable(users, filterFn, sortComparators, {
+    searchFields: (user) => [user.fullName, user.email],
+  })
+
   return (
     <div>
       <PageHeader
@@ -148,22 +193,98 @@ export function UserList() {
           </Button>
         }
       />
+
+      <Box sx={{ display: 'flex', gap: 2, mb: 3, flexWrap: 'wrap', alignItems: 'center' }}>
+        <TextField
+          sx={{ minWidth: 220 }}
+          label="Search"
+          placeholder="Name or email"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+        />
+        <TextField
+          select
+          label="Department"
+          sx={{ minWidth: 180 }}
+          value={departmentFilter}
+          onChange={(e) => {
+            setDepartmentFilter(e.target.value)
+            resetPage()
+          }}
+        >
+          <MenuItem value="ALL">All departments</MenuItem>
+          {departments.map((d) => (
+            <MenuItem key={d.id} value={String(d.id)}>
+              {d.name}
+            </MenuItem>
+          ))}
+        </TextField>
+        <TextField
+          select
+          label="Branch"
+          sx={{ minWidth: 180 }}
+          value={branchFilter}
+          onChange={(e) => {
+            setBranchFilter(e.target.value)
+            resetPage()
+          }}
+        >
+          <MenuItem value="ALL">All branches</MenuItem>
+          {branches.map((b) => (
+            <MenuItem key={b.id} value={String(b.id)}>
+              {b.branchName}
+            </MenuItem>
+          ))}
+        </TextField>
+        <TextField
+          select
+          label="Role"
+          sx={{ minWidth: 160 }}
+          value={roleFilter}
+          onChange={(e) => {
+            setRoleFilter(e.target.value)
+            resetPage()
+          }}
+        >
+          <MenuItem value="ALL">All roles</MenuItem>
+          {roles.map((r) => (
+            <MenuItem key={r.id} value={String(r.id)}>
+              {r.name}
+            </MenuItem>
+          ))}
+        </TextField>
+        <TextField
+          select
+          label="Status"
+          sx={{ minWidth: 160 }}
+          value={statusFilter}
+          onChange={(e) => {
+            setStatusFilter(e.target.value as 'ALL' | 'ACTIVE' | 'INACTIVE')
+            resetPage()
+          }}
+        >
+          <MenuItem value="ALL">All statuses</MenuItem>
+          <MenuItem value="ACTIVE">Active</MenuItem>
+          <MenuItem value="INACTIVE">Inactive</MenuItem>
+        </TextField>
+      </Box>
+
       <TableContainer>
         <Table>
           <TableHead>
             <TableRow>
-              <TableCell>Name</TableCell>
-              <TableCell>Email</TableCell>
-              <TableCell>Position</TableCell>
-              <TableCell>Department</TableCell>
-              <TableCell>Branch</TableCell>
-              <TableCell>Role</TableCell>
-              <TableCell>Status</TableCell>
+              <SortableTableCell label="Name" sortKey="fullName" activeSortKey={sortKey} direction={sortDirection} onSort={handleSort} />
+              <SortableTableCell label="Email" sortKey="email" activeSortKey={sortKey} direction={sortDirection} onSort={handleSort} />
+              <SortableTableCell label="Position" sortKey="position" activeSortKey={sortKey} direction={sortDirection} onSort={handleSort} />
+              <SortableTableCell label="Department" sortKey="department" activeSortKey={sortKey} direction={sortDirection} onSort={handleSort} />
+              <SortableTableCell label="Branch" sortKey="branch" activeSortKey={sortKey} direction={sortDirection} onSort={handleSort} />
+              <SortableTableCell label="Role" sortKey="role" activeSortKey={sortKey} direction={sortDirection} onSort={handleSort} />
+              <SortableTableCell label="Status" sortKey="status" activeSortKey={sortKey} direction={sortDirection} onSort={handleSort} />
               <TableCell></TableCell>
             </TableRow>
           </TableHead>
           <TableBody>
-            {users.map((user) => (
+            {pagedRows.map((user) => (
               <TableRow key={user.id} hover>
                 <TableCell>{user.fullName}</TableCell>
                 <TableCell>{user.email}</TableCell>
@@ -184,9 +305,25 @@ export function UserList() {
                 </TableCell>
               </TableRow>
             ))}
+            {filteredCount === 0 && (
+              <TableRow>
+                <TableCell colSpan={8} align="center">
+                  <Typography color="text.secondary">No users match the current filters.</Typography>
+                </TableCell>
+              </TableRow>
+            )}
           </TableBody>
         </Table>
       </TableContainer>
+      <TablePagination
+        component="div"
+        count={filteredCount}
+        page={page}
+        onPageChange={(_e, newPage) => handlePageChange(newPage)}
+        rowsPerPage={rowsPerPage}
+        onRowsPerPageChange={(e) => handleRowsPerPageChange(Number(e.target.value))}
+        rowsPerPageOptions={[10, 25, 50]}
+      />
 
       <Dialog open={show} onClose={() => setShow(false)} fullWidth maxWidth="sm">
         <DialogTitle>
