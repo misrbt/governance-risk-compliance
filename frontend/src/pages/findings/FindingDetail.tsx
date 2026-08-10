@@ -21,6 +21,7 @@ import { PageHeader } from '../../components/PageHeader'
 import { api } from '../../lib/api'
 import { getApiErrorMessage } from '../../lib/getApiErrorMessage'
 import { useAuth } from '../../lib/auth-context'
+import { useToast } from '../../lib/ToastContext'
 import type { Finding, FindingOwnerTeam, ResponseComplianceStatus, ReviewVerdict } from './types'
 
 const CHIP_STYLE: Record<string, { bgcolor: string; color: string }> = {
@@ -56,6 +57,7 @@ export function FindingDetail() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
   const { user, permissions } = useAuth()
+  const { showSuccess } = useToast()
 
   const [finding, setFinding] = useState<Finding | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -114,6 +116,7 @@ export function FindingDetail() {
     setError(null)
     try {
       await api.patch(`/api/findings/${id}`, editForm)
+      showSuccess('Finding updated successfully')
       setEditing(false)
       await load()
     } catch (err: unknown) {
@@ -142,6 +145,7 @@ export function FindingDetail() {
           await api.post(`/api/findings/${id}/responses/${newResponseId}/attachments`, uploadForm)
         }
       }
+      showSuccess('Reply submitted successfully')
       setReplyNote('')
       setReplyTargetDate('')
       setReplyStatus('PENDING')
@@ -160,6 +164,7 @@ export function FindingDetail() {
     setError(null)
     try {
       await api.post(`/api/findings/${id}/reviews`, { verdict: reviewVerdict, note: reviewNote })
+      showSuccess('Review submitted successfully')
       setReviewNote('')
       await load()
     } catch (err: unknown) {
