@@ -3,19 +3,19 @@ import { Alert, Box, Button, Card, CardContent, TextField } from '@mui/material'
 import { PageHeader } from '../components/PageHeader'
 import { api } from '../lib/api'
 import { getApiErrorMessage } from '../lib/getApiErrorMessage'
+import { useToast } from '../lib/ToastContext'
 
 export function ChangePassword() {
+  const { showSuccess } = useToast()
   const [currentPassword, setCurrentPassword] = useState('')
   const [newPassword, setNewPassword] = useState('')
   const [confirmPassword, setConfirmPassword] = useState('')
   const [error, setError] = useState<string | null>(null)
-  const [success, setSuccess] = useState(false)
   const [submitting, setSubmitting] = useState(false)
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>): Promise<void> {
     e.preventDefault()
     setError(null)
-    setSuccess(false)
 
     if (newPassword !== confirmPassword) {
       setError('New password and confirmation do not match')
@@ -25,7 +25,7 @@ export function ChangePassword() {
     setSubmitting(true)
     try {
       await api.post('/api/auth/change-password', { currentPassword, newPassword })
-      setSuccess(true)
+      showSuccess('Password changed successfully')
       setCurrentPassword('')
       setNewPassword('')
       setConfirmPassword('')
@@ -44,11 +44,6 @@ export function ChangePassword() {
           {error && (
             <Alert severity="error" sx={{ mb: 2 }}>
               {error}
-            </Alert>
-          )}
-          {success && (
-            <Alert severity="success" sx={{ mb: 2 }}>
-              Password changed successfully.
             </Alert>
           )}
           <Box component="form" onSubmit={handleSubmit}>
