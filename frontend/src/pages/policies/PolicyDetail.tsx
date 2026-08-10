@@ -25,6 +25,7 @@ import { PageHeader } from '../../components/PageHeader'
 import { api } from '../../lib/api'
 import { getApiErrorMessage } from '../../lib/getApiErrorMessage'
 import { useAuth } from '../../lib/auth-context'
+import { useToast } from '../../lib/ToastContext'
 import type { Policy, PolicyType } from './types'
 
 const CHIP_STYLE: Record<string, { bgcolor: string; color: string }> = {
@@ -64,6 +65,7 @@ export function PolicyDetail() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
   const { permissions } = useAuth()
+  const { showSuccess } = useToast()
 
   const [policy, setPolicy] = useState<Policy | null>(null)
   const [versions, setVersions] = useState<Policy[]>([])
@@ -100,6 +102,7 @@ export function PolicyDetail() {
     setError(null)
     try {
       await api.post(`/api/policies/${policy.id}/publish`)
+      showSuccess('Policy published successfully')
       await load()
     } catch (err: unknown) {
       setError(getApiErrorMessage(err, 'Failed to publish'))
@@ -114,6 +117,7 @@ export function PolicyDetail() {
     setError(null)
     try {
       const { data } = await api.post<Policy>(`/api/policies/${policy.id}/new-version`)
+      showSuccess('New version created')
       navigate(`/policies/${data.id}`)
     } catch (err: unknown) {
       setError(getApiErrorMessage(err, 'Failed to start a new version'))
@@ -129,6 +133,7 @@ export function PolicyDetail() {
     setError(null)
     try {
       await api.delete(`/api/policies/${policy.id}`)
+      showSuccess('Policy deleted successfully')
       navigate('/policies')
     } catch (err: unknown) {
       setError(getApiErrorMessage(err, 'Failed to delete'))
@@ -142,6 +147,7 @@ export function PolicyDetail() {
     setError(null)
     try {
       await api.post(`/api/policies/${policy.id}/acknowledge`)
+      showSuccess('Policy acknowledged')
       await load()
     } catch (err: unknown) {
       setError(getApiErrorMessage(err, 'Failed to acknowledge'))
@@ -158,6 +164,7 @@ export function PolicyDetail() {
       const form = new FormData()
       form.append('file', selectedFile)
       await api.post(`/api/policies/${policy.id}/attachments`, form)
+      showSuccess('Attachment uploaded successfully')
       setSelectedFile(null)
       await load()
     } catch (err: unknown) {
@@ -173,6 +180,7 @@ export function PolicyDetail() {
     setError(null)
     try {
       await api.delete(`/api/policies/${policy.id}/attachments/${attachmentId}`)
+      showSuccess('Attachment removed successfully')
       await load()
     } catch (err: unknown) {
       setError(getApiErrorMessage(err, 'Failed to remove attachment'))
