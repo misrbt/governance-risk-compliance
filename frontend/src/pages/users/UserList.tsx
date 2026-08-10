@@ -31,6 +31,7 @@ import { SortableTableCell } from '../../components/SortableTableCell'
 import { api } from '../../lib/api'
 import { getApiErrorMessage } from '../../lib/getApiErrorMessage'
 import { compareStrings, useDataTable } from '../../lib/useDataTable'
+import { useToast } from '../../lib/ToastContext'
 
 interface UserRow {
   id: number
@@ -85,6 +86,7 @@ function getInitials(fullName: string): string {
 }
 
 export function UserList() {
+  const { showSuccess } = useToast()
   const [users, setUsers] = useState<UserRow[]>([])
   const [departments, setDepartments] = useState<NamedOption[]>([])
   const [branches, setBranches] = useState<BranchOption[]>([])
@@ -157,8 +159,10 @@ export function UserList() {
     try {
       if (editing) {
         await api.patch(`/api/users/${form.id}`, payload)
+        showSuccess('User updated successfully')
       } else {
         await api.post('/api/users', payload)
+        showSuccess('User created successfully')
       }
       setShow(false)
       await loadAll()
@@ -170,6 +174,7 @@ export function UserList() {
   async function toggleStatus(user: UserRow): Promise<void> {
     const nextStatus = user.status === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE'
     await api.patch(`/api/users/${user.id}/status`, { status: nextStatus })
+    showSuccess(nextStatus === 'ACTIVE' ? 'User activated' : 'User deactivated')
     await loadAll()
   }
 
