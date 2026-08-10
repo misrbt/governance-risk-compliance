@@ -30,8 +30,8 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           if (reason === 'clickaway') return
           handleClose()
         }}
-        anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
-        sx={{ bottom: { xs: 80, sm: 88 } }}
+        anchorOrigin={{ vertical: 'top', horizontal: 'right' }}
+        sx={{ top: { xs: 72, sm: 80 } }}
       >
         <Alert
           severity="success"
