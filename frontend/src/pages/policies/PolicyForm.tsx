@@ -39,6 +39,23 @@ const emptyForm = {
   targetBranchIds: [] as number[],
 }
 
+function SectionLabel({ children }: { children: string }) {
+  return (
+    <Typography
+      sx={{
+        fontSize: '0.7rem',
+        fontWeight: 700,
+        color: 'text.secondary',
+        textTransform: 'uppercase',
+        letterSpacing: '0.04em',
+        mb: 1.5,
+      }}
+    >
+      {children}
+    </Typography>
+  )
+}
+
 export function PolicyForm() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
@@ -137,14 +154,15 @@ export function PolicyForm() {
   return (
     <div>
       <PageHeader title={isEditing ? 'Edit Policy Draft' : 'New Policy'} />
-      <Card sx={{ maxWidth: 720 }}>
-        <CardContent>
+      <Card elevation={0} sx={{ maxWidth: 720, borderRadius: 3, boxShadow: '0 1px 3px rgba(11, 31, 58, 0.08)' }}>
+        <CardContent sx={{ p: 3 }}>
           {error && (
             <Alert severity="error" sx={{ mb: 2 }}>
               {error}
             </Alert>
           )}
           <Box component="form" onSubmit={(e) => void handleSubmit(e)}>
+            <SectionLabel>Basic Information</SectionLabel>
             <TextField
               fullWidth
               sx={{ mb: 2 }}
@@ -176,16 +194,14 @@ export function PolicyForm() {
               fullWidth
               multiline
               rows={5}
-              sx={{ mb: 2 }}
+              sx={{ mb: 3 }}
               label="Description"
               value={form.description}
               onChange={(e) => setForm({ ...form, description: e.target.value })}
               required
             />
 
-            <Typography variant="body2" sx={{ mb: 1, fontWeight: 600 }}>
-              Target audience
-            </Typography>
+            <SectionLabel>Target Audience</SectionLabel>
             <RadioGroup
               row
               sx={{ mb: 2 }}
@@ -197,12 +213,12 @@ export function PolicyForm() {
             </RadioGroup>
 
             {form.targetScope === 'SPECIFIC' && (
-              <Box sx={{ display: 'flex', gap: 4, mb: 2 }}>
-                <Box>
-                  <Typography variant="body2" sx={{ fontWeight: 600 }}>
+              <Box sx={{ display: 'flex', gap: 3, mb: 2 }}>
+                <Box sx={{ flex: 1 }}>
+                  <Typography variant="body2" sx={{ fontWeight: 600, mb: 0.5 }}>
                     Departments
                   </Typography>
-                  <Box sx={{ maxHeight: 180, overflowY: 'auto' }}>
+                  <Box sx={{ maxHeight: 180, overflowY: 'auto', border: 1, borderColor: 'divider', borderRadius: 2, p: 1 }}>
                     {departments.map((department) => (
                       <FormControlLabel
                         key={department.id}
@@ -218,11 +234,11 @@ export function PolicyForm() {
                     ))}
                   </Box>
                 </Box>
-                <Box>
-                  <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                <Box sx={{ flex: 1 }}>
+                  <Typography variant="body2" sx={{ fontWeight: 600, mb: 0.5 }}>
                     Branches
                   </Typography>
-                  <Box sx={{ maxHeight: 180, overflowY: 'auto' }}>
+                  <Box sx={{ maxHeight: 180, overflowY: 'auto', border: 1, borderColor: 'divider', borderRadius: 2, p: 1 }}>
                     {branches.map((branch) => (
                       <FormControlLabel
                         key={branch.id}
@@ -241,7 +257,7 @@ export function PolicyForm() {
               </Box>
             )}
 
-            <Box sx={{ display: 'flex', gap: 1 }}>
+            <Box sx={{ display: 'flex', gap: 1, mt: 3 }}>
               <Button type="submit" variant="contained" disabled={submitting}>
                 {submitting ? 'Saving…' : 'Save draft'}
               </Button>
