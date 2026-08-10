@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useState } from 'react'
 import {
   Box,
   Button,
@@ -14,6 +14,7 @@ import {
   TableCell,
   TableContainer,
   TableHead,
+  TablePagination,
   TableRow,
   TextField,
   Typography,
@@ -24,7 +25,9 @@ import SearchOutlinedIcon from '@mui/icons-material/SearchOutlined'
 import StickyNote2OutlinedIcon from '@mui/icons-material/StickyNote2Outlined'
 import { Link } from 'react-router-dom'
 import { PageHeader } from '../../components/PageHeader'
+import { SortableTableCell } from '../../components/SortableTableCell'
 import { api } from '../../lib/api'
+import { compareDates, compareNumbers, compareStrings, useDataTable } from '../../lib/useDataTable'
 import { useAuth } from '../../lib/auth-context'
 import type { Policy, PolicyStatus, PolicyType } from './types'
 
@@ -43,12 +46,19 @@ const TYPE_ICON: Record<PolicyType, { Icon: typeof DescriptionOutlinedIcon; bg: 
   CIRCULAR: { Icon: CampaignOutlinedIcon, bg: '#e6f7f5', color: '#0f8f7f' },
 }
 
+const headerSx = {
+  fontSize: '0.7rem',
+  fontWeight: 700,
+  color: 'text.secondary',
+  textTransform: 'uppercase',
+  letterSpacing: '0.04em',
+} as const
+
 export function PolicyList() {
   const { permissions } = useAuth()
   const [policies, setPolicies] = useState<Policy[]>([])
   const [typeFilter, setTypeFilter] = useState<PolicyType | 'ALL'>('ALL')
   const [statusFilter, setStatusFilter] = useState<PolicyStatus | 'ALL'>('ALL')
-  const [search, setSearch] = useState('')
   const [needsAckOnly, setNeedsAckOnly] = useState(false)
 
   async function load(): Promise<void> {
@@ -61,18 +71,38 @@ export function PolicyList() {
     void load()
   }, [])
 
-  const filtered = useMemo(() => {
-    const term = search.trim().toLowerCase()
-    return policies.filter((policy) => {
-      if (typeFilter !== 'ALL' && policy.type !== typeFilter) return false
-      if (statusFilter !== 'ALL' && policy.status !== statusFilter) return false
-      if (needsAckOnly && !policy.needsMyAcknowledgement) return false
-      if (term && !policy.title.toLowerCase().includes(term) && !(policy.category ?? '').toLowerCase().includes(term)) {
-        return false
-      }
-      return true
-    })
-  }, [policies, typeFilter, statusFilter, needsAckOnly, search])
+  const filterFn = (policy: Policy): boolean => {
+    if (typeFilter !== 'ALL' && policy.type !== typeFilter) return false
+    if (statusFilter !== 'ALL' && policy.status !== statusFilter) return false
+    if (needsAckOnly && !policy.needsMyAcknowledgement) return false
+    return true
+  }
+
+  const sortComparators: Record<string, (a: Policy, b: Policy) => number> = {
+    title: (a, b) => compareStrings(a.title, b.title),
+    type: (a, b) => compareStrings(a.type, b.type),
+    version: (a, b) => compareNumbers(a.version, b.version),
+    status: (a, b) => compareStrings(a.status, b.status),
+    category: (a, b) => compareStrings(a.category ?? '', b.category ?? ''),
+    published: (a, b) => compareDates(a.publishedAt, b.publishedAt),
+  }
+
+  const {
+    search,
+    setSearch,
+    sortKey,
+    sortDirection,
+    handleSort,
+    page,
+    rowsPerPage,
+    handlePageChange,
+    handleRowsPerPageChange,
+    resetPage,
+    pagedRows,
+    filteredCount,
+  } = useDataTable(policies, filterFn, sortComparators, {
+    searchFields: (policy) => [policy.title, policy.category ?? ''],
+  })
 
   return (
     <div>
@@ -106,7 +136,10 @@ export function PolicyList() {
           label="Type"
           sx={{ minWidth: 160 }}
           value={typeFilter}
-          onChange={(e) => setTypeFilter(e.target.value as PolicyType | 'ALL')}
+          onChange={(e) => {
+            setTypeFilter(e.target.value as PolicyType | 'ALL')
+            resetPage()
+          }}
         >
           <MenuItem value="ALL">All types</MenuItem>
           <MenuItem value="POLICY">Policy</MenuItem>
@@ -118,7 +151,10 @@ export function PolicyList() {
           label="Status"
           sx={{ minWidth: 160 }}
           value={statusFilter}
-          onChange={(e) => setStatusFilter(e.target.value as PolicyStatus | 'ALL')}
+          onChange={(e) => {
+            setStatusFilter(e.target.value as PolicyStatus | 'ALL')
+            resetPage()
+          }}
         >
           <MenuItem value="ALL">All statuses</MenuItem>
           <MenuItem value="DRAFT">Draft</MenuItem>
@@ -142,7 +178,15 @@ export function PolicyList() {
           }}
         />
         <FormControlLabel
-          control={<Switch checked={needsAckOnly} onChange={(e) => setNeedsAckOnly(e.target.checked)} />}
+          control={
+            <Switch
+              checked={needsAckOnly}
+              onChange={(e) => {
+                setNeedsAckOnly(e.target.checked)
+                resetPage()
+              }}
+            />
+          }
           label="Needs my acknowledgement"
         />
       </Paper>
@@ -152,24 +196,18 @@ export function PolicyList() {
           <Table>
             <TableHead>
               <TableRow>
-                {['Title', 'Type', 'Version', 'Status', 'Category', 'Published', 'My acknowledgement', ''].map((head) => (
-                  <TableCell
-                    key={head}
-                    sx={{
-                      fontSize: '0.7rem',
-                      fontWeight: 700,
-                      color: 'text.secondary',
-                      textTransform: 'uppercase',
-                      letterSpacing: '0.04em',
-                    }}
-                  >
-                    {head}
-                  </TableCell>
-                ))}
+                <SortableTableCell label="Title" sortKey="title" activeSortKey={sortKey} direction={sortDirection} onSort={handleSort} sx={headerSx} />
+                <SortableTableCell label="Type" sortKey="type" activeSortKey={sortKey} direction={sortDirection} onSort={handleSort} sx={headerSx} />
+                <SortableTableCell label="Version" sortKey="version" activeSortKey={sortKey} direction={sortDirection} onSort={handleSort} sx={headerSx} />
+                <SortableTableCell label="Status" sortKey="status" activeSortKey={sortKey} direction={sortDirection} onSort={handleSort} sx={headerSx} />
+                <SortableTableCell label="Category" sortKey="category" activeSortKey={sortKey} direction={sortDirection} onSort={handleSort} sx={headerSx} />
+                <SortableTableCell label="Published" sortKey="published" activeSortKey={sortKey} direction={sortDirection} onSort={handleSort} sx={headerSx} />
+                <TableCell sx={headerSx}>My acknowledgement</TableCell>
+                <TableCell sx={headerSx}></TableCell>
               </TableRow>
             </TableHead>
             <TableBody>
-              {filtered.map((policy) => {
+              {pagedRows.map((policy) => {
                 const typeMeta = TYPE_ICON[policy.type]
                 const TypeIcon = typeMeta.Icon
                 return (
@@ -225,7 +263,7 @@ export function PolicyList() {
                   </TableRow>
                 )
               })}
-              {filtered.length === 0 && (
+              {filteredCount === 0 && (
                 <TableRow>
                   <TableCell colSpan={8} align="center" sx={{ py: 4 }}>
                     <Typography color="text.secondary">No policies match the current filters.</Typography>
@@ -235,6 +273,15 @@ export function PolicyList() {
             </TableBody>
           </Table>
         </TableContainer>
+        <TablePagination
+          component="div"
+          count={filteredCount}
+          page={page}
+          onPageChange={(_e, newPage) => handlePageChange(newPage)}
+          rowsPerPage={rowsPerPage}
+          onRowsPerPageChange={(e) => handleRowsPerPageChange(Number(e.target.value))}
+          rowsPerPageOptions={[10, 25, 50]}
+        />
       </Card>
     </div>
   )
