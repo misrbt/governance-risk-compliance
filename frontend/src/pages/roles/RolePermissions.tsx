@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Box, Button, Card, Checkbox, Table, TableBody, TableCell, TableContainer, TableHead, TableRow } from '@mui/material'
 import { PageHeader } from '../../components/PageHeader'
 import { api } from '../../lib/api'
+import { useToast } from '../../lib/ToastContext'
 
 interface Permission {
   id: number
@@ -28,6 +29,7 @@ const headerSx = {
 } as const
 
 export function RolePermissions() {
+  const { showSuccess } = useToast()
   const [roles, setRoles] = useState<RoleRow[]>([])
   const [permissions, setPermissions] = useState<Permission[]>([])
   const [selected, setSelected] = useState<Record<number, Set<number>>>({})
@@ -71,6 +73,7 @@ export function RolePermissions() {
           }),
         ),
       )
+      showSuccess('Permissions saved successfully')
       await load()
     } finally {
       setSaving(false)
