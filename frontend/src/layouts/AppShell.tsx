@@ -167,12 +167,20 @@ export function AppShell() {
         </Box>
       </Drawer>
       <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0 }}>
-        <AppBar position="static" color="default" elevation={0} sx={{ borderBottom: 1, borderColor: 'divider' }}>
+        <AppBar
+          position="static"
+          elevation={0}
+          sx={{
+            background: 'linear-gradient(90deg, #0b1f3a, #0d2445)',
+            borderBottom: '2px solid #c9a227',
+          }}
+        >
           <Toolbar sx={{ justifyContent: 'space-between' }}>
             <IconButton
               onClick={() => setCollapsed((prev) => !prev)}
               size="small"
               aria-label={collapsed ? 'Expand sidebar' : 'Collapse sidebar'}
+              sx={{ color: '#e8c765', '&:hover': { bgcolor: 'rgba(255, 255, 255, 0.08)' } }}
             >
               {collapsed ? <ChevronRightOutlinedIcon /> : <ChevronLeftOutlinedIcon />}
             </IconButton>

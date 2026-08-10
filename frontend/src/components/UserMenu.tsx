@@ -34,14 +34,33 @@ export function UserMenu() {
     <Box>
       <ButtonBase
         onClick={(e: MouseEvent<HTMLElement>) => setAnchorEl(e.currentTarget)}
-        sx={{ display: 'flex', alignItems: 'center', gap: 1, borderRadius: 1, px: 1, py: 0.5 }}
+        sx={{
+          display: 'flex',
+          alignItems: 'center',
+          gap: 1,
+          borderRadius: 1,
+          px: 1,
+          py: 0.5,
+          '&:hover': { bgcolor: 'rgba(255, 255, 255, 0.06)' },
+        }}
       >
-        <Avatar sx={{ width: 36, height: 36, fontSize: '0.85rem' }}>{getInitials(user.fullName)}</Avatar>
+        <Avatar
+          sx={{
+            width: 36,
+            height: 36,
+            fontSize: '0.85rem',
+            bgcolor: '#c9a227',
+            color: '#0b1f3a',
+            border: '1px solid rgba(255, 255, 255, 0.2)',
+          }}
+        >
+          {getInitials(user.fullName)}
+        </Avatar>
         <Box sx={{ textAlign: 'left' }}>
-          <Typography variant="body2" sx={{ fontWeight: 600, lineHeight: 1.2 }}>
+          <Typography variant="body2" sx={{ fontWeight: 600, lineHeight: 1.2, color: '#fff' }}>
             {user.fullName}
           </Typography>
-          <Typography variant="caption" color="text.secondary" sx={{ lineHeight: 1.2, display: 'block' }}>
+          <Typography variant="caption" sx={{ lineHeight: 1.2, display: 'block', color: '#9fb2cf' }}>
             {user.role.name}
           </Typography>
         </Box>
