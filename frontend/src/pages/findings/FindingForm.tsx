@@ -16,6 +16,7 @@ import { useNavigate } from 'react-router-dom'
 import { PageHeader } from '../../components/PageHeader'
 import { api } from '../../lib/api'
 import { getApiErrorMessage } from '../../lib/getApiErrorMessage'
+import { useToast } from '../../lib/ToastContext'
 import type { Finding, FindingOwnerTeam, OfficerOption, PersonnelOption } from './types'
 
 interface BranchOption {
@@ -52,6 +53,7 @@ function SectionLabel({ children }: { children: string }) {
 
 export function FindingForm() {
   const navigate = useNavigate()
+  const { showSuccess } = useToast()
 
   const [branches, setBranches] = useState<BranchOption[]>([])
   const [policies, setPolicies] = useState<PolicyOption[]>([])
@@ -104,6 +106,7 @@ export function FindingForm() {
 
     try {
       const { data } = await api.post<Finding>('/api/findings', payload)
+      showSuccess('Finding created successfully')
       navigate(`/findings/${data.id}`)
     } catch (err: unknown) {
       setError(getApiErrorMessage(err))
