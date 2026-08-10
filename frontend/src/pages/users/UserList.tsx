@@ -1,16 +1,21 @@
 import { useEffect, useState } from 'react'
 import CloseIcon from '@mui/icons-material/Close'
+import SearchOutlinedIcon from '@mui/icons-material/SearchOutlined'
 import {
   Alert,
+  Avatar,
   Box,
   Button,
+  Card,
   Chip,
   Dialog,
   DialogActions,
   DialogContent,
   DialogTitle,
   IconButton,
+  InputAdornment,
   MenuItem,
+  Paper,
   Table,
   TableBody,
   TableCell,
@@ -57,6 +62,26 @@ const emptyForm = {
   departmentId: '',
   branchId: '',
   roleId: '',
+}
+
+const CHIP_STYLE: Record<'ACTIVE' | 'INACTIVE', { bgcolor: string; color: string }> = {
+  ACTIVE: { bgcolor: '#e8f5ee', color: '#1e7d4e' },
+  INACTIVE: { bgcolor: '#eef0f4', color: '#6b7280' },
+}
+
+const headerSx = {
+  fontSize: '0.7rem',
+  fontWeight: 700,
+  color: 'text.secondary',
+  textTransform: 'uppercase',
+  letterSpacing: '0.04em',
+} as const
+
+function getInitials(fullName: string): string {
+  const parts = fullName.trim().split(/\s+/)
+  const first = parts[0]?.[0] ?? ''
+  const last = parts.length > 1 ? (parts[parts.length - 1]?.[0] ?? '') : ''
+  return (first + last).toUpperCase()
 }
 
 export function UserList() {
@@ -194,13 +219,34 @@ export function UserList() {
         }
       />
 
-      <Box sx={{ display: 'flex', gap: 2, mb: 3, flexWrap: 'wrap', alignItems: 'center' }}>
+      <Paper
+        elevation={0}
+        sx={{
+          display: 'flex',
+          gap: 2,
+          mb: 3,
+          p: 2,
+          flexWrap: 'wrap',
+          alignItems: 'center',
+          borderRadius: 3,
+          boxShadow: '0 1px 3px rgba(11, 31, 58, 0.08)',
+        }}
+      >
         <TextField
           sx={{ minWidth: 220 }}
           label="Search"
           placeholder="Name or email"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
+          slotProps={{
+            input: {
+              startAdornment: (
+                <InputAdornment position="start">
+                  <SearchOutlinedIcon fontSize="small" sx={{ color: 'text.secondary' }} />
+                </InputAdornment>
+              ),
+            },
+          }}
         />
         <TextField
           select
@@ -267,63 +313,72 @@ export function UserList() {
           <MenuItem value="ACTIVE">Active</MenuItem>
           <MenuItem value="INACTIVE">Inactive</MenuItem>
         </TextField>
-      </Box>
+      </Paper>
 
-      <TableContainer>
-        <Table>
-          <TableHead>
-            <TableRow>
-              <SortableTableCell label="Name" sortKey="fullName" activeSortKey={sortKey} direction={sortDirection} onSort={handleSort} />
-              <SortableTableCell label="Email" sortKey="email" activeSortKey={sortKey} direction={sortDirection} onSort={handleSort} />
-              <SortableTableCell label="Position" sortKey="position" activeSortKey={sortKey} direction={sortDirection} onSort={handleSort} />
-              <SortableTableCell label="Department" sortKey="department" activeSortKey={sortKey} direction={sortDirection} onSort={handleSort} />
-              <SortableTableCell label="Branch" sortKey="branch" activeSortKey={sortKey} direction={sortDirection} onSort={handleSort} />
-              <SortableTableCell label="Role" sortKey="role" activeSortKey={sortKey} direction={sortDirection} onSort={handleSort} />
-              <SortableTableCell label="Status" sortKey="status" activeSortKey={sortKey} direction={sortDirection} onSort={handleSort} />
-              <TableCell></TableCell>
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {pagedRows.map((user) => (
-              <TableRow key={user.id} hover>
-                <TableCell>{user.fullName}</TableCell>
-                <TableCell>{user.email}</TableCell>
-                <TableCell>{user.position}</TableCell>
-                <TableCell>{user.department.name}</TableCell>
-                <TableCell>{user.branch?.branchName ?? '—'}</TableCell>
-                <TableCell>{user.role.name}</TableCell>
-                <TableCell>
-                  <Chip label={user.status} color={user.status === 'ACTIVE' ? 'success' : 'default'} size="small" />
-                </TableCell>
-                <TableCell>
-                  <Button size="small" variant="outlined" sx={{ mr: 1 }} onClick={() => openEdit(user)}>
-                    Edit
-                  </Button>
-                  <Button size="small" variant="outlined" color="error" onClick={() => void toggleStatus(user)}>
-                    {user.status === 'ACTIVE' ? 'Deactivate' : 'Activate'}
-                  </Button>
-                </TableCell>
-              </TableRow>
-            ))}
-            {filteredCount === 0 && (
+      <Card elevation={0} sx={{ borderRadius: 3, boxShadow: '0 1px 3px rgba(11, 31, 58, 0.08)' }}>
+        <TableContainer>
+          <Table>
+            <TableHead>
               <TableRow>
-                <TableCell colSpan={8} align="center">
-                  <Typography color="text.secondary">No users match the current filters.</Typography>
-                </TableCell>
+                <SortableTableCell label="Name" sortKey="fullName" activeSortKey={sortKey} direction={sortDirection} onSort={handleSort} sx={headerSx} />
+                <SortableTableCell label="Email" sortKey="email" activeSortKey={sortKey} direction={sortDirection} onSort={handleSort} sx={headerSx} />
+                <SortableTableCell label="Position" sortKey="position" activeSortKey={sortKey} direction={sortDirection} onSort={handleSort} sx={headerSx} />
+                <SortableTableCell label="Department" sortKey="department" activeSortKey={sortKey} direction={sortDirection} onSort={handleSort} sx={headerSx} />
+                <SortableTableCell label="Branch" sortKey="branch" activeSortKey={sortKey} direction={sortDirection} onSort={handleSort} sx={headerSx} />
+                <SortableTableCell label="Role" sortKey="role" activeSortKey={sortKey} direction={sortDirection} onSort={handleSort} sx={headerSx} />
+                <SortableTableCell label="Status" sortKey="status" activeSortKey={sortKey} direction={sortDirection} onSort={handleSort} sx={headerSx} />
+                <TableCell sx={headerSx}></TableCell>
               </TableRow>
-            )}
-          </TableBody>
-        </Table>
-      </TableContainer>
-      <TablePagination
-        component="div"
-        count={filteredCount}
-        page={page}
-        onPageChange={(_e, newPage) => handlePageChange(newPage)}
-        rowsPerPage={rowsPerPage}
-        onRowsPerPageChange={(e) => handleRowsPerPageChange(Number(e.target.value))}
-        rowsPerPageOptions={[10, 25, 50]}
-      />
+            </TableHead>
+            <TableBody>
+              {pagedRows.map((user) => (
+                <TableRow key={user.id} hover>
+                  <TableCell>
+                    <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                      <Avatar sx={{ width: 30, height: 30, fontSize: '0.75rem', bgcolor: '#eef2ff', color: '#4f5fd1' }}>
+                        {getInitials(user.fullName)}
+                      </Avatar>
+                      <Typography sx={{ fontWeight: 600, color: '#0b1f3a' }}>{user.fullName}</Typography>
+                    </Box>
+                  </TableCell>
+                  <TableCell>{user.email}</TableCell>
+                  <TableCell>{user.position}</TableCell>
+                  <TableCell>{user.department.name}</TableCell>
+                  <TableCell>{user.branch?.branchName ?? '—'}</TableCell>
+                  <TableCell>{user.role.name}</TableCell>
+                  <TableCell>
+                    <Chip label={user.status} size="small" sx={{ fontWeight: 700, ...CHIP_STYLE[user.status] }} />
+                  </TableCell>
+                  <TableCell>
+                    <Button size="small" variant="outlined" sx={{ mr: 1 }} onClick={() => openEdit(user)}>
+                      Edit
+                    </Button>
+                    <Button size="small" variant="outlined" color="error" onClick={() => void toggleStatus(user)}>
+                      {user.status === 'ACTIVE' ? 'Deactivate' : 'Activate'}
+                    </Button>
+                  </TableCell>
+                </TableRow>
+              ))}
+              {filteredCount === 0 && (
+                <TableRow>
+                  <TableCell colSpan={8} align="center" sx={{ py: 4 }}>
+                    <Typography color="text.secondary">No users match the current filters.</Typography>
+                  </TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </Table>
+        </TableContainer>
+        <TablePagination
+          component="div"
+          count={filteredCount}
+          page={page}
+          onPageChange={(_e, newPage) => handlePageChange(newPage)}
+          rowsPerPage={rowsPerPage}
+          onRowsPerPageChange={(e) => handleRowsPerPageChange(Number(e.target.value))}
+          rowsPerPageOptions={[10, 25, 50]}
+        />
+      </Card>
 
       <Dialog open={show} onClose={() => setShow(false)} fullWidth maxWidth="sm">
         <DialogTitle>
