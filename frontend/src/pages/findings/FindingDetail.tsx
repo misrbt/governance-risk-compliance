@@ -14,25 +14,36 @@ import {
   TextField,
   Typography,
 } from '@mui/material'
+import FactCheckOutlinedIcon from '@mui/icons-material/FactCheckOutlined'
+import GavelOutlinedIcon from '@mui/icons-material/GavelOutlined'
 import { useNavigate, useParams } from 'react-router-dom'
 import { PageHeader } from '../../components/PageHeader'
 import { api } from '../../lib/api'
 import { getApiErrorMessage } from '../../lib/getApiErrorMessage'
 import { useAuth } from '../../lib/auth-context'
-import type { Finding, FindingOwnerTeam, FindingStatus, ResponseComplianceStatus, ReviewVerdict } from './types'
+import type { Finding, FindingOwnerTeam, ResponseComplianceStatus, ReviewVerdict } from './types'
 
-type ChipColor = 'default' | 'primary' | 'secondary' | 'error' | 'info' | 'success' | 'warning'
+const CHIP_STYLE: Record<string, { bgcolor: string; color: string }> = {
+  PENDING: { bgcolor: '#fff4e0', color: '#a15c00' },
+  COMPLIED: { bgcolor: '#e8f0fe', color: '#1a56db' },
+  VERIFIED_COMPLIANCE: { bgcolor: '#e8f5ee', color: '#1e7d4e' },
+  NOT_ACCEPTABLE: { bgcolor: '#fdecea', color: '#c62828' },
+  AUDIT: { bgcolor: '#eef2ff', color: '#4f5fd1' },
+  COMPLIANCE: { bgcolor: '#e6f7f5', color: '#0f8f7f' },
+  POLICY_TAG: { bgcolor: '#f0eeff', color: '#4636d6' },
+}
 
-const STATUS_COLOR: Record<FindingStatus, ChipColor> = {
-  PENDING: 'warning',
-  COMPLIED: 'info',
-  VERIFIED_COMPLIANCE: 'success',
+const OWNER_TEAM_ICON: Record<FindingOwnerTeam, { Icon: typeof FactCheckOutlinedIcon; bg: string; color: string }> = {
+  AUDIT: { Icon: FactCheckOutlinedIcon, bg: '#eef2ff', color: '#4f5fd1' },
+  COMPLIANCE: { Icon: GavelOutlinedIcon, bg: '#e6f7f5', color: '#0f8f7f' },
 }
 
 const OWNER_TEAM_ROLE_NAME: Record<FindingOwnerTeam, string> = {
   AUDIT: 'Audit',
   COMPLIANCE: 'Compliance',
 }
+
+const cardSx = { borderRadius: 3, boxShadow: '0 1px 3px rgba(11, 31, 58, 0.08)', mb: 3 }
 
 function formatBytes(bytes: number | null): string {
   if (bytes === null) return ''
@@ -162,6 +173,9 @@ export function FindingDetail() {
     return `${import.meta.env.VITE_API_URL}/api/findings/${id}/responses/${responseId}/attachments/${attachmentId}/download`
   }
 
+  const teamMeta = OWNER_TEAM_ICON[finding.ownerTeam]
+  const TeamIcon = teamMeta.Icon
+
   return (
     <div>
       <PageHeader
@@ -182,15 +196,37 @@ export function FindingDetail() {
         </Alert>
       )}
 
-      <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', mb: 2 }}>
-        <Chip label={finding.status.replace('_', ' ')} color={STATUS_COLOR[finding.status]} size="small" />
-        <Chip label={finding.ownerTeam} variant="outlined" size="small" />
-        {finding.policy && <Chip label={finding.policy.title} size="small" />}
-      </Box>
+      <Card elevation={0} sx={cardSx}>
+        <CardContent>
+          <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'flex-start', mb: 2 }}>
+            <Box
+              sx={{
+                width: 36,
+                height: 36,
+                borderRadius: 1.5,
+                flexShrink: 0,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                bgcolor: teamMeta.bg,
+              }}
+            >
+              <TeamIcon sx={{ fontSize: 18, color: teamMeta.color }} />
+            </Box>
+            <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
+              <Chip
+                label={finding.status.replace('_', ' ')}
+                size="small"
+                sx={{ fontWeight: 700, ...CHIP_STYLE[finding.status] }}
+              />
+              <Chip label={finding.ownerTeam} size="small" sx={{ fontWeight: 700, ...CHIP_STYLE[finding.ownerTeam] }} />
+              {finding.policy && (
+                <Chip label={finding.policy.title} size="small" sx={{ fontWeight: 700, ...CHIP_STYLE.POLICY_TAG }} />
+              )}
+            </Box>
+          </Box>
 
-      {editing ? (
-        <Card sx={{ mb: 3, maxWidth: 720 }}>
-          <CardContent>
+          {editing ? (
             <Box component="form" onSubmit={(e) => void handleSaveEdit(e)}>
               <TextField
                 fullWidth
@@ -229,84 +265,86 @@ export function FindingDetail() {
                 <Button onClick={() => setEditing(false)}>Cancel</Button>
               </Box>
             </Box>
-          </CardContent>
-        </Card>
-      ) : (
-        <>
-          <Typography sx={{ whiteSpace: 'pre-wrap' }}>{finding.description}</Typography>
-          <Typography color="text.secondary" sx={{ mt: 1 }}>
-            <strong>Recommendation: </strong>
-            {finding.recommendation}
-          </Typography>
-          <Typography color="text.secondary">
-            <strong>Deadline: </strong>
-            {new Date(finding.deadline).toLocaleDateString()}
-          </Typography>
-        </>
-      )}
-
-      <Typography variant="h6" sx={{ mt: 3 }}>
-        Timeline
-      </Typography>
-      <List sx={{ mb: 3 }}>
-        {finding.responses.map((response) => (
-          <ListItem key={response.id} sx={{ display: 'block', borderBottom: 1, borderColor: 'divider', py: 2 }}>
-            <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-              <Typography sx={{ fontWeight: 700 }}>{response.submittedBy.fullName}</Typography>
-              <Typography variant="body2" color="text.secondary">
-                {new Date(response.createdAt).toLocaleString()}
+          ) : (
+            <>
+              <Typography sx={{ whiteSpace: 'pre-wrap' }}>{finding.description}</Typography>
+              <Typography color="text.secondary" sx={{ mt: 1 }}>
+                <strong>Recommendation: </strong>
+                {finding.recommendation}
               </Typography>
-            </Box>
-            <Chip
-              label={response.complianceStatus}
-              color={response.complianceStatus === 'COMPLIED' ? 'info' : 'warning'}
-              size="small"
-              sx={{ my: 1 }}
-            />
-            <Typography sx={{ whiteSpace: 'pre-wrap', mb: 1 }}>{response.note}</Typography>
-            <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-              Target compliance date: {new Date(response.targetComplianceDate).toLocaleDateString()}
-            </Typography>
-            {response.attachments.length > 0 && (
-              <Box component="ul" sx={{ mb: 1, pl: 3 }}>
-                {response.attachments.map((a) => (
-                  <li key={a.id}>
-                    <a href={downloadUrl(response.id, a.id)}>{a.fileName}</a>{' '}
-                    <Typography component="span" variant="body2" color="text.secondary">
-                      {formatBytes(a.fileSize)}
-                    </Typography>
-                  </li>
-                ))}
-              </Box>
-            )}
-            {response.review && (
-              <Box sx={{ borderTop: 1, borderColor: 'divider', pt: 1, mt: 1 }}>
+              <Typography color="text.secondary">
+                <strong>Deadline: </strong>
+                {new Date(finding.deadline).toLocaleDateString()}
+              </Typography>
+            </>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card elevation={0} sx={cardSx}>
+        <CardContent>
+          <Typography variant="h6" sx={{ mb: 1 }}>
+            Timeline
+          </Typography>
+          <List>
+            {finding.responses.map((response) => (
+              <ListItem key={response.id} sx={{ display: 'block', borderBottom: 1, borderColor: 'divider', py: 2, px: 0 }}>
                 <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-                  <Typography sx={{ fontWeight: 700 }}>{response.review.reviewedBy.fullName} reviewed</Typography>
+                  <Typography sx={{ fontWeight: 700 }}>{response.submittedBy.fullName}</Typography>
                   <Typography variant="body2" color="text.secondary">
-                    {new Date(response.review.createdAt).toLocaleString()}
+                    {new Date(response.createdAt).toLocaleString()}
                   </Typography>
                 </Box>
                 <Chip
-                  label={response.review.verdict.replace('_', ' ')}
-                  color={response.review.verdict === 'VERIFIED_COMPLIANCE' ? 'success' : 'error'}
+                  label={response.complianceStatus}
                   size="small"
-                  sx={{ my: 1 }}
+                  sx={{ fontWeight: 700, my: 1, ...CHIP_STYLE[response.complianceStatus] }}
                 />
-                <Typography sx={{ whiteSpace: 'pre-wrap' }}>{response.review.note}</Typography>
-              </Box>
+                <Typography sx={{ whiteSpace: 'pre-wrap', mb: 1 }}>{response.note}</Typography>
+                <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
+                  Target compliance date: {new Date(response.targetComplianceDate).toLocaleDateString()}
+                </Typography>
+                {response.attachments.length > 0 && (
+                  <Box component="ul" sx={{ mb: 1, pl: 3 }}>
+                    {response.attachments.map((a) => (
+                      <li key={a.id}>
+                        <a href={downloadUrl(response.id, a.id)}>{a.fileName}</a>{' '}
+                        <Typography component="span" variant="body2" color="text.secondary">
+                          {formatBytes(a.fileSize)}
+                        </Typography>
+                      </li>
+                    ))}
+                  </Box>
+                )}
+                {response.review && (
+                  <Box sx={{ borderTop: 1, borderColor: 'divider', pt: 1, mt: 1 }}>
+                    <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
+                      <Typography sx={{ fontWeight: 700 }}>{response.review.reviewedBy.fullName} reviewed</Typography>
+                      <Typography variant="body2" color="text.secondary">
+                        {new Date(response.review.createdAt).toLocaleString()}
+                      </Typography>
+                    </Box>
+                    <Chip
+                      label={response.review.verdict.replace('_', ' ')}
+                      size="small"
+                      sx={{ fontWeight: 700, my: 1, ...CHIP_STYLE[response.review.verdict] }}
+                    />
+                    <Typography sx={{ whiteSpace: 'pre-wrap' }}>{response.review.note}</Typography>
+                  </Box>
+                )}
+              </ListItem>
+            ))}
+            {finding.responses.length === 0 && (
+              <ListItem sx={{ px: 0 }}>
+                <Typography color="text.secondary">No replies yet</Typography>
+              </ListItem>
             )}
-          </ListItem>
-        ))}
-        {finding.responses.length === 0 && (
-          <ListItem>
-            <Typography color="text.secondary">No replies yet</Typography>
-          </ListItem>
-        )}
-      </List>
+          </List>
+        </CardContent>
+      </Card>
 
       {canReply && (
-        <Card sx={{ maxWidth: 720, mb: 3 }}>
+        <Card elevation={0} sx={cardSx}>
           <CardContent>
             <Typography variant="h6" sx={{ mb: 2 }}>
               Submit Reply
@@ -359,7 +397,7 @@ export function FindingDetail() {
       )}
 
       {canReview && latestResponse && (
-        <Card sx={{ maxWidth: 720, mb: 3 }}>
+        <Card elevation={0} sx={cardSx}>
           <CardContent>
             <Typography variant="h6" sx={{ mb: 2 }}>
               Review Reply
