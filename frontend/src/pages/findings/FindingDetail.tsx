@@ -57,9 +57,9 @@ function formatBytes(bytes: number | null): string {
 type UrgencyTone = 'safe' | 'warning' | 'overdue'
 
 const URGENCY_TONE: Record<UrgencyTone, { bgcolor: string; color: string }> = {
-  safe: { bgcolor: '#e8f5ee', color: '#1e7d4e' },
-  warning: { bgcolor: '#fff4e0', color: '#a15c00' },
-  overdue: { bgcolor: '#fdecea', color: '#c62828' },
+  safe: CHIP_STYLE.VERIFIED_COMPLIANCE,
+  warning: CHIP_STYLE.PENDING,
+  overdue: CHIP_STYLE.NOT_ACCEPTABLE,
 }
 
 function getDeadlineUrgency(deadline: string): { tone: UrgencyTone; label: string } {
