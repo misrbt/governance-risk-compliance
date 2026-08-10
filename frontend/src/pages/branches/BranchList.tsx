@@ -29,6 +29,7 @@ import { SortableTableCell } from '../../components/SortableTableCell'
 import { api } from '../../lib/api'
 import { getApiErrorMessage } from '../../lib/getApiErrorMessage'
 import { compareStrings, useDataTable } from '../../lib/useDataTable'
+import { useToast } from '../../lib/ToastContext'
 
 interface BranchRow {
   id: number
@@ -54,6 +55,7 @@ const headerSx = {
 } as const
 
 export function BranchList() {
+  const { showSuccess } = useToast()
   const [branches, setBranches] = useState<BranchRow[]>([])
   const [show, setShow] = useState(false)
   const [editingId, setEditingId] = useState<number | null>(null)
@@ -90,8 +92,10 @@ export function BranchList() {
     try {
       if (editingId !== null) {
         await api.patch(`/api/branches/${editingId}`, form)
+        showSuccess('Branch updated successfully')
       } else {
         await api.post('/api/branches', form)
+        showSuccess('Branch created successfully')
       }
       setShow(false)
       await load()
@@ -103,6 +107,7 @@ export function BranchList() {
   async function toggleStatus(branch: BranchRow): Promise<void> {
     const nextStatus = branch.status === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE'
     await api.patch(`/api/branches/${branch.id}`, { status: nextStatus })
+    showSuccess(nextStatus === 'ACTIVE' ? 'Branch activated' : 'Branch deactivated')
     await load()
   }
 
