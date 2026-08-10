@@ -93,9 +93,6 @@ export function AppShell() {
         >
           <span>© 2026 RBT Bank — GRC System</span>
           <span>v0.1.0</span>
-          <Box component="a" href="mailto:support@rbtbank.com" sx={{ color: 'primary.main' }}>
-            Support
-          </Box>
         </Box>
       </Box>
     </Box>
