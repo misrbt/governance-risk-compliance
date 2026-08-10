@@ -10,6 +10,7 @@ import {
   Radio,
   RadioGroup,
   TextField,
+  Typography,
 } from '@mui/material'
 import { useNavigate } from 'react-router-dom'
 import { PageHeader } from '../../components/PageHeader'
@@ -37,6 +38,16 @@ const emptyForm = {
   policyId: '',
   ownerTeam: 'AUDIT' as FindingOwnerTeam,
   assignedOfficerId: '',
+}
+
+function SectionLabel({ children }: { children: string }) {
+  return (
+    <Typography
+      sx={{ fontSize: '0.7rem', fontWeight: 700, color: 'text.secondary', textTransform: 'uppercase', letterSpacing: '0.04em', mb: 1.5 }}
+    >
+      {children}
+    </Typography>
+  )
 }
 
 export function FindingForm() {
@@ -104,14 +115,15 @@ export function FindingForm() {
   return (
     <div>
       <PageHeader title="New Finding" />
-      <Card sx={{ maxWidth: 720 }}>
-        <CardContent>
+      <Card elevation={0} sx={{ maxWidth: 720, borderRadius: 3, boxShadow: '0 1px 3px rgba(11, 31, 58, 0.08)' }}>
+        <CardContent sx={{ p: 3 }}>
           {error && (
             <Alert severity="error" sx={{ mb: 2 }}>
               {error}
             </Alert>
           )}
           <Box component="form" onSubmit={(e) => void handleSubmit(e)}>
+            <SectionLabel>Finding Details</SectionLabel>
             <TextField
               select
               fullWidth
@@ -177,7 +189,7 @@ export function FindingForm() {
             <TextField
               select
               fullWidth
-              sx={{ mb: 2 }}
+              sx={{ mb: 3 }}
               label="Tag with Policy (optional)"
               value={form.policyId}
               onChange={(e) => setForm({ ...form, policyId: e.target.value })}
@@ -189,6 +201,8 @@ export function FindingForm() {
                 </MenuItem>
               ))}
             </TextField>
+
+            <SectionLabel>Assignment</SectionLabel>
             <RadioGroup
               row
               sx={{ mb: 2 }}
@@ -215,7 +229,7 @@ export function FindingForm() {
               ))}
             </TextField>
 
-            <Box sx={{ display: 'flex', gap: 1 }}>
+            <Box sx={{ display: 'flex', gap: 1, mt: 1 }}>
               <Button type="submit" variant="contained" disabled={submitting}>
                 {submitting ? 'Saving…' : 'Create Finding'}
               </Button>
