@@ -29,6 +29,7 @@ import { SortableTableCell } from '../../components/SortableTableCell'
 import { api } from '../../lib/api'
 import { getApiErrorMessage } from '../../lib/getApiErrorMessage'
 import { compareStrings, useDataTable } from '../../lib/useDataTable'
+import { useToast } from '../../lib/ToastContext'
 
 interface DepartmentRow {
   id: number
@@ -50,6 +51,7 @@ const headerSx = {
 } as const
 
 export function DepartmentList() {
+  const { showSuccess } = useToast()
   const [departments, setDepartments] = useState<DepartmentRow[]>([])
   const [show, setShow] = useState(false)
   const [editing, setEditing] = useState<DepartmentRow | null>(null)
@@ -86,8 +88,10 @@ export function DepartmentList() {
     try {
       if (editing) {
         await api.patch(`/api/departments/${editing.id}`, { name })
+        showSuccess('Department updated successfully')
       } else {
         await api.post('/api/departments', { name })
+        showSuccess('Department created successfully')
       }
       setShow(false)
       await load()
@@ -99,6 +103,7 @@ export function DepartmentList() {
   async function toggleStatus(department: DepartmentRow): Promise<void> {
     const nextStatus = department.status === 'ACTIVE' ? 'INACTIVE' : 'ACTIVE'
     await api.patch(`/api/departments/${department.id}`, { status: nextStatus })
+    showSuccess(nextStatus === 'ACTIVE' ? 'Department activated' : 'Department deactivated')
     await load()
   }
 
