@@ -351,7 +351,7 @@ import { PageHeader } from '../../components/PageHeader'
 import { api } from '../../lib/api'
 import { getApiErrorMessage } from '../../lib/getApiErrorMessage'
 import { useAuth } from '../../lib/auth-context'
-import type { Policy, PolicyStatus, PolicyType } from './types'
+import type { Policy, PolicyType } from './types'
 
 const CHIP_STYLE: Record<string, { bgcolor: string; color: string }> = {
   PUBLISHED: { bgcolor: '#e8f5ee', color: '#1e7d4e' },

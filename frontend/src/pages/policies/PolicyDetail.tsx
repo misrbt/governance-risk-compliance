@@ -3,6 +3,8 @@ import {
   Alert,
   Box,
   Button,
+  Card,
+  CardContent,
   Chip,
   List,
   ListItem,
@@ -14,20 +16,33 @@ import {
   TableRow,
   Typography,
 } from '@mui/material'
+import AttachFileOutlinedIcon from '@mui/icons-material/AttachFileOutlined'
+import CampaignOutlinedIcon from '@mui/icons-material/CampaignOutlined'
+import DescriptionOutlinedIcon from '@mui/icons-material/DescriptionOutlined'
+import StickyNote2OutlinedIcon from '@mui/icons-material/StickyNote2Outlined'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { PageHeader } from '../../components/PageHeader'
 import { api } from '../../lib/api'
 import { getApiErrorMessage } from '../../lib/getApiErrorMessage'
 import { useAuth } from '../../lib/auth-context'
-import type { Policy, PolicyStatus } from './types'
+import type { Policy, PolicyType } from './types'
 
-type ChipColor = 'default' | 'primary' | 'secondary' | 'error' | 'info' | 'success' | 'warning'
-
-const STATUS_COLOR: Record<PolicyStatus, ChipColor> = {
-  DRAFT: 'default',
-  PUBLISHED: 'success',
-  ARCHIVED: 'default',
+const CHIP_STYLE: Record<string, { bgcolor: string; color: string }> = {
+  PUBLISHED: { bgcolor: '#e8f5ee', color: '#1e7d4e' },
+  DRAFT: { bgcolor: '#eef0f4', color: '#6b7280' },
+  ARCHIVED: { bgcolor: '#eef0f4', color: '#6b7280' },
+  CATEGORY: { bgcolor: '#f0eeff', color: '#4636d6' },
+  ACKNOWLEDGED: { bgcolor: '#e8f5ee', color: '#1e7d4e' },
+  PENDING: { bgcolor: '#fff4e0', color: '#a15c00' },
 }
+
+const TYPE_ICON: Record<PolicyType, { Icon: typeof DescriptionOutlinedIcon; bg: string; color: string }> = {
+  POLICY: { Icon: DescriptionOutlinedIcon, bg: '#eef2ff', color: '#4f5fd1' },
+  MEMORANDUM: { Icon: StickyNote2OutlinedIcon, bg: '#fef3e2', color: '#b8720a' },
+  CIRCULAR: { Icon: CampaignOutlinedIcon, bg: '#e6f7f5', color: '#0f8f7f' },
+}
+
+const cardSx = { borderRadius: 3, boxShadow: '0 1px 3px rgba(11, 31, 58, 0.08)', mb: 3 }
 
 interface AcknowledgementRow {
   id: number
@@ -183,6 +198,9 @@ export function PolicyDetail() {
   const canUpload = policy.status === 'DRAFT' && permissions.includes('policies.upload_document')
   const canAcknowledge = policy.needsMyAcknowledgement && permissions.includes('policies.acknowledge')
 
+  const typeMeta = TYPE_ICON[policy.type]
+  const TypeIcon = typeMeta.Icon
+
   return (
     <div>
       <PageHeader
@@ -225,153 +243,213 @@ export function PolicyDetail() {
         </Alert>
       )}
 
-      <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', mb: 2 }}>
-        <Chip label={policy.status} color={STATUS_COLOR[policy.status]} size="small" />
-        {policy.category && <Chip label={policy.category} variant="outlined" size="small" />}
-        {policy.status === 'PUBLISHED' && policy.myAcknowledgedAt && (
-          <Chip label="You acknowledged this" color="success" size="small" />
-        )}
-      </Box>
-
-      <Typography sx={{ whiteSpace: 'pre-wrap' }}>{policy.description}</Typography>
-
-      <Box sx={{ my: 2 }}>
-        <Typography component="span" sx={{ fontWeight: 700 }}>
-          Target audience:{' '}
-        </Typography>
-        {policy.targetScope === 'ALL' ? (
-          'Whole organization'
-        ) : policy.targets.length === 0 ? (
-          '—'
-        ) : (
-          policy.targets
-            .map((t) => t.department?.name ?? t.branch?.branchName ?? '')
-            .filter(Boolean)
-            .join(', ')
-        )}
-      </Box>
-
-      <Typography variant="h6" sx={{ mt: 3 }}>
-        Attachments
-      </Typography>
-      <List sx={{ mb: 1 }}>
-        {policy.attachments.map((attachment) => (
-          <ListItem
-            key={attachment.id}
-            sx={{ display: 'flex', justifyContent: 'space-between', borderBottom: 1, borderColor: 'divider' }}
-          >
-            <Box component="a" href={downloadUrl(attachment.id)}>
-              {attachment.fileName}
+      <Card elevation={0} sx={cardSx}>
+        <CardContent>
+          <Box sx={{ display: 'flex', gap: 1.5, alignItems: 'flex-start', mb: 2 }}>
+            <Box
+              sx={{
+                width: 36,
+                height: 36,
+                borderRadius: 1.5,
+                flexShrink: 0,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                bgcolor: typeMeta.bg,
+              }}
+            >
+              <TypeIcon sx={{ fontSize: 18, color: typeMeta.color }} />
             </Box>
-            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-              <Typography variant="body2" color="text.secondary">
-                {formatBytes(attachment.fileSize)}
-              </Typography>
-              {canUpload && (
-                <Button
-                  size="small"
-                  variant="outlined"
-                  color="error"
-                  onClick={() => void handleRemoveAttachment(attachment.id)}
-                >
-                  Remove
-                </Button>
+            <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', flexWrap: 'wrap' }}>
+              <Chip label={policy.status} size="small" sx={{ fontWeight: 700, ...CHIP_STYLE[policy.status] }} />
+              {policy.category && (
+                <Chip label={policy.category} size="small" sx={{ fontWeight: 700, ...CHIP_STYLE.CATEGORY }} />
+              )}
+              {policy.status === 'PUBLISHED' && policy.myAcknowledgedAt && (
+                <Chip label="You acknowledged this" size="small" sx={{ fontWeight: 700, ...CHIP_STYLE.ACKNOWLEDGED }} />
               )}
             </Box>
-          </ListItem>
-        ))}
-        {policy.attachments.length === 0 && (
-          <ListItem>
-            <Typography color="text.secondary">No attachments</Typography>
-          </ListItem>
-        )}
-      </List>
+          </Box>
 
-      {canUpload && (
-        <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', mb: 3 }}>
-          <input type="file" onChange={(e) => setSelectedFile(e.target.files?.[0] ?? null)} />
-          <Button variant="contained" onClick={() => void handleUpload()} disabled={!selectedFile || uploading}>
-            {uploading ? 'Uploading…' : 'Upload'}
-          </Button>
-        </Box>
-      )}
+          <Typography sx={{ whiteSpace: 'pre-wrap' }}>{policy.description}</Typography>
 
-      <Typography variant="h6">Version history</Typography>
-      <TableContainer sx={{ mb: 3 }}>
-        <Table size="small">
-          <TableHead>
-            <TableRow>
-              <TableCell>Version</TableCell>
-              <TableCell>Status</TableCell>
-              <TableCell>Published</TableCell>
-              <TableCell></TableCell>
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {versions.map((v) => (
-              <TableRow key={v.id}>
-                <TableCell>v{v.version}</TableCell>
-                <TableCell>
-                  <Chip label={v.status} color={STATUS_COLOR[v.status]} size="small" />
-                </TableCell>
-                <TableCell>{v.publishedAt ? new Date(v.publishedAt).toLocaleDateString() : '—'}</TableCell>
-                <TableCell>
-                  {v.id === policy.id ? (
-                    <Typography variant="body2" color="text.secondary">
-                      Current view
-                    </Typography>
-                  ) : (
-                    <Link to={`/policies/${v.id}`}>View</Link>
+          <Box sx={{ mt: 2 }}>
+            <Typography component="span" sx={{ fontWeight: 700 }}>
+              Target audience:{' '}
+            </Typography>
+            {policy.targetScope === 'ALL' ? (
+              'Whole organization'
+            ) : policy.targets.length === 0 ? (
+              '—'
+            ) : (
+              policy.targets
+                .map((t) => t.department?.name ?? t.branch?.branchName ?? '')
+                .filter(Boolean)
+                .join(', ')
+            )}
+          </Box>
+        </CardContent>
+      </Card>
+
+      <Card elevation={0} sx={cardSx}>
+        <CardContent>
+          <Typography variant="h6" sx={{ mb: 1 }}>
+            Attachments
+          </Typography>
+          <List sx={{ mb: canUpload ? 1 : 0 }}>
+            {policy.attachments.map((attachment) => (
+              <ListItem
+                key={attachment.id}
+                sx={{ display: 'flex', justifyContent: 'space-between', borderBottom: 1, borderColor: 'divider', px: 0 }}
+              >
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                  <AttachFileOutlinedIcon fontSize="small" sx={{ color: 'text.secondary' }} />
+                  <Box component="a" href={downloadUrl(attachment.id)}>
+                    {attachment.fileName}
+                  </Box>
+                </Box>
+                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                  <Typography variant="body2" color="text.secondary">
+                    {formatBytes(attachment.fileSize)}
+                  </Typography>
+                  {canUpload && (
+                    <Button
+                      size="small"
+                      variant="outlined"
+                      color="error"
+                      onClick={() => void handleRemoveAttachment(attachment.id)}
+                    >
+                      Remove
+                    </Button>
                   )}
-                </TableCell>
-              </TableRow>
+                </Box>
+              </ListItem>
             ))}
-          </TableBody>
-        </Table>
-      </TableContainer>
+            {policy.attachments.length === 0 && (
+              <ListItem sx={{ px: 0 }}>
+                <Typography color="text.secondary">No attachments</Typography>
+              </ListItem>
+            )}
+          </List>
 
-      {isOfficer && (
-        <>
-          <Typography variant="h6">Acknowledgement status ({policy._count.acknowledgements} acknowledged)</Typography>
+          {canUpload && (
+            <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
+              <input type="file" onChange={(e) => setSelectedFile(e.target.files?.[0] ?? null)} />
+              <Button variant="contained" onClick={() => void handleUpload()} disabled={!selectedFile || uploading}>
+                {uploading ? 'Uploading…' : 'Upload'}
+              </Button>
+            </Box>
+          )}
+        </CardContent>
+      </Card>
+
+      <Card elevation={0} sx={cardSx}>
+        <CardContent>
+          <Typography variant="h6" sx={{ mb: 1 }}>
+            Version history
+          </Typography>
           <TableContainer>
             <Table size="small">
               <TableHead>
                 <TableRow>
-                  <TableCell>Name</TableCell>
-                  <TableCell>Department / Branch</TableCell>
-                  <TableCell>Acknowledged</TableCell>
+                  {['Version', 'Status', 'Published', ''].map((head) => (
+                    <TableCell
+                      key={head}
+                      sx={{
+                        fontSize: '0.7rem',
+                        fontWeight: 700,
+                        color: 'text.secondary',
+                        textTransform: 'uppercase',
+                        letterSpacing: '0.04em',
+                      }}
+                    >
+                      {head}
+                    </TableCell>
+                  ))}
                 </TableRow>
               </TableHead>
               <TableBody>
-                {(ackStatus ?? []).map((row) => (
-                  <TableRow key={row.id}>
+                {versions.map((v) => (
+                  <TableRow key={v.id} hover>
+                    <TableCell>v{v.version}</TableCell>
                     <TableCell>
-                      {row.fullName}{' '}
-                      <Typography component="span" variant="body2" color="text.secondary">
-                        ({row.email})
-                      </Typography>
+                      <Chip label={v.status} size="small" sx={{ fontWeight: 700, ...CHIP_STYLE[v.status] }} />
                     </TableCell>
-                    <TableCell>{row.department?.name ?? row.branch?.branchName ?? '—'}</TableCell>
+                    <TableCell>{v.publishedAt ? new Date(v.publishedAt).toLocaleDateString() : '—'}</TableCell>
                     <TableCell>
-                      {row.acknowledgedAt ? (
-                        new Date(row.acknowledgedAt).toLocaleString()
+                      {v.id === policy.id ? (
+                        <Typography variant="body2" color="text.secondary">
+                          Current view
+                        </Typography>
                       ) : (
-                        <Chip label="Pending" color="warning" size="small" />
+                        <Link to={`/policies/${v.id}`}>View</Link>
                       )}
                     </TableCell>
                   </TableRow>
                 ))}
-                {(ackStatus ?? []).length === 0 && (
-                  <TableRow>
-                    <TableCell colSpan={3} align="center">
-                      <Typography color="text.secondary">No targeted users</Typography>
-                    </TableCell>
-                  </TableRow>
-                )}
               </TableBody>
             </Table>
           </TableContainer>
-        </>
+        </CardContent>
+      </Card>
+
+      {isOfficer && (
+        <Card elevation={0} sx={cardSx}>
+          <CardContent>
+            <Typography variant="h6" sx={{ mb: 1 }}>
+              Acknowledgement status ({policy._count.acknowledgements} acknowledged)
+            </Typography>
+            <TableContainer>
+              <Table size="small">
+                <TableHead>
+                  <TableRow>
+                    {['Name', 'Department / Branch', 'Acknowledged'].map((head) => (
+                      <TableCell
+                        key={head}
+                        sx={{
+                          fontSize: '0.7rem',
+                          fontWeight: 700,
+                          color: 'text.secondary',
+                          textTransform: 'uppercase',
+                          letterSpacing: '0.04em',
+                        }}
+                      >
+                        {head}
+                      </TableCell>
+                    ))}
+                  </TableRow>
+                </TableHead>
+                <TableBody>
+                  {(ackStatus ?? []).map((row) => (
+                    <TableRow key={row.id} hover>
+                      <TableCell>
+                        {row.fullName}{' '}
+                        <Typography component="span" variant="body2" color="text.secondary">
+                          ({row.email})
+                        </Typography>
+                      </TableCell>
+                      <TableCell>{row.department?.name ?? row.branch?.branchName ?? '—'}</TableCell>
+                      <TableCell>
+                        {row.acknowledgedAt ? (
+                          new Date(row.acknowledgedAt).toLocaleString()
+                        ) : (
+                          <Chip label="Pending" size="small" sx={{ fontWeight: 700, ...CHIP_STYLE.PENDING }} />
+                        )}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                  {(ackStatus ?? []).length === 0 && (
+                    <TableRow>
+                      <TableCell colSpan={3} align="center" sx={{ py: 3 }}>
+                        <Typography color="text.secondary">No targeted users</Typography>
+                      </TableCell>
+                    </TableRow>
+                  )}
+                </TableBody>
+              </Table>
+            </TableContainer>
+          </CardContent>
+        </Card>
       )}
     </div>
   )
