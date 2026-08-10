@@ -17,6 +17,7 @@ import { useNavigate, useParams } from 'react-router-dom'
 import { PageHeader } from '../../components/PageHeader'
 import { api } from '../../lib/api'
 import { getApiErrorMessage } from '../../lib/getApiErrorMessage'
+import { useToast } from '../../lib/ToastContext'
 import type { Policy, PolicyTargetScope, PolicyType } from './types'
 
 interface DepartmentOption {
@@ -59,6 +60,7 @@ function SectionLabel({ children }: { children: string }) {
 export function PolicyForm() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
+  const { showSuccess } = useToast()
   const isEditing = id !== undefined
 
   const [departments, setDepartments] = useState<DepartmentOption[]>([])
@@ -131,9 +133,11 @@ export function PolicyForm() {
     try {
       if (isEditing) {
         await api.patch(`/api/policies/${id}`, payload)
+        showSuccess('Policy updated successfully')
         navigate(`/policies/${id}`)
       } else {
         const { data } = await api.post<Policy>('/api/policies', payload)
+        showSuccess('Policy created successfully')
         navigate(`/policies/${data.id}`)
       }
     } catch (err: unknown) {
