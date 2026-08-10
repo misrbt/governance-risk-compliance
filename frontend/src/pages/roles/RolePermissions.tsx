@@ -31,7 +31,7 @@ export function RolePermissions() {
   const [roles, setRoles] = useState<RoleRow[]>([])
   const [permissions, setPermissions] = useState<Permission[]>([])
   const [selected, setSelected] = useState<Record<number, Set<number>>>({})
-  const [savingRoleId, setSavingRoleId] = useState<number | null>(null)
+  const [saving, setSaving] = useState(false)
 
   async function load(): Promise<void> {
     const [rolesRes, permsRes] = await Promise.all([api.get('/api/roles'), api.get('/api/permissions')])
@@ -61,15 +61,19 @@ export function RolePermissions() {
     })
   }
 
-  async function save(roleId: number): Promise<void> {
-    setSavingRoleId(roleId)
+  async function saveAll(): Promise<void> {
+    setSaving(true)
     try {
-      await api.patch(`/api/roles/${roleId}/permissions`, {
-        permissionIds: Array.from(selected[roleId] ?? []),
-      })
+      await Promise.all(
+        roles.map((role) =>
+          api.patch(`/api/roles/${role.id}/permissions`, {
+            permissionIds: Array.from(selected[role.id] ?? []),
+          }),
+        ),
+      )
       await load()
     } finally {
-      setSavingRoleId(null)
+      setSaving(false)
     }
   }
 
@@ -107,18 +111,10 @@ export function RolePermissions() {
           </Table>
         </TableContainer>
       </Card>
-      <Box sx={{ display: 'flex', gap: 1.5 }}>
-        {roles.map((role) => (
-          <Button
-            key={role.id}
-            size="small"
-            variant="contained"
-            disabled={savingRoleId === role.id}
-            onClick={() => void save(role.id)}
-          >
-            Save {role.name}
-          </Button>
-        ))}
+      <Box sx={{ display: 'flex', justifyContent: 'flex-end' }}>
+        <Button variant="contained" disabled={saving} onClick={() => void saveAll()}>
+          {saving ? 'Saving…' : 'Save Changes'}
+        </Button>
       </Box>
     </div>
   )
