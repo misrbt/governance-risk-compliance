@@ -2,8 +2,11 @@ import { useEffect, useState } from 'react'
 import {
   Box,
   Button,
+  Card,
   Chip,
+  InputAdornment,
   MenuItem,
+  Paper,
   Table,
   TableBody,
   TableCell,
@@ -14,6 +17,9 @@ import {
   TextField,
   Typography,
 } from '@mui/material'
+import FactCheckOutlinedIcon from '@mui/icons-material/FactCheckOutlined'
+import GavelOutlinedIcon from '@mui/icons-material/GavelOutlined'
+import SearchOutlinedIcon from '@mui/icons-material/SearchOutlined'
 import { Link } from 'react-router-dom'
 import { PageHeader } from '../../components/PageHeader'
 import { SortableTableCell } from '../../components/SortableTableCell'
@@ -22,13 +28,24 @@ import { compareDates, compareStrings, useDataTable } from '../../lib/useDataTab
 import { useAuth } from '../../lib/auth-context'
 import type { Finding, FindingOwnerTeam, FindingStatus } from './types'
 
-type ChipColor = 'default' | 'primary' | 'secondary' | 'error' | 'info' | 'success' | 'warning'
-
-const STATUS_COLOR: Record<FindingStatus, ChipColor> = {
-  PENDING: 'warning',
-  COMPLIED: 'info',
-  VERIFIED_COMPLIANCE: 'success',
+const CHIP_STYLE: Record<FindingStatus, { bgcolor: string; color: string }> = {
+  PENDING: { bgcolor: '#fff4e0', color: '#a15c00' },
+  COMPLIED: { bgcolor: '#e8f0fe', color: '#1a56db' },
+  VERIFIED_COMPLIANCE: { bgcolor: '#e8f5ee', color: '#1e7d4e' },
 }
+
+const OWNER_TEAM_ICON: Record<FindingOwnerTeam, { Icon: typeof FactCheckOutlinedIcon; bg: string; color: string }> = {
+  AUDIT: { Icon: FactCheckOutlinedIcon, bg: '#eef2ff', color: '#4f5fd1' },
+  COMPLIANCE: { Icon: GavelOutlinedIcon, bg: '#e6f7f5', color: '#0f8f7f' },
+}
+
+const headerSx = {
+  fontSize: '0.7rem',
+  fontWeight: 700,
+  color: 'text.secondary',
+  textTransform: 'uppercase',
+  letterSpacing: '0.04em',
+} as const
 
 export function FindingList() {
   const { permissions } = useAuth()
@@ -92,7 +109,19 @@ export function FindingList() {
         }
       />
 
-      <Box sx={{ display: 'flex', gap: 2, mb: 3, flexWrap: 'wrap', alignItems: 'center' }}>
+      <Paper
+        elevation={0}
+        sx={{
+          display: 'flex',
+          gap: 2,
+          mb: 3,
+          p: 2,
+          flexWrap: 'wrap',
+          alignItems: 'center',
+          borderRadius: 3,
+          boxShadow: '0 1px 3px rgba(11, 31, 58, 0.08)',
+        }}
+      >
         <TextField
           select
           label="Status"
@@ -128,59 +157,96 @@ export function FindingList() {
           placeholder="Code, branch, or personnel"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
+          slotProps={{
+            input: {
+              startAdornment: (
+                <InputAdornment position="start">
+                  <SearchOutlinedIcon fontSize="small" sx={{ color: 'text.secondary' }} />
+                </InputAdornment>
+              ),
+            },
+          }}
         />
-      </Box>
+      </Paper>
 
-      <TableContainer>
-        <Table>
-          <TableHead>
-            <TableRow>
-              <SortableTableCell label="Code" sortKey="code" activeSortKey={sortKey} direction={sortDirection} onSort={handleSort} />
-              <SortableTableCell label="Branch" sortKey="branch" activeSortKey={sortKey} direction={sortDirection} onSort={handleSort} />
-              <SortableTableCell label="Personnel" sortKey="personnel" activeSortKey={sortKey} direction={sortDirection} onSort={handleSort} />
-              <SortableTableCell label="Owner Team" sortKey="ownerTeam" activeSortKey={sortKey} direction={sortDirection} onSort={handleSort} />
-              <SortableTableCell label="Status" sortKey="status" activeSortKey={sortKey} direction={sortDirection} onSort={handleSort} />
-              <SortableTableCell label="Deadline" sortKey="deadline" activeSortKey={sortKey} direction={sortDirection} onSort={handleSort} />
-              <TableCell></TableCell>
-            </TableRow>
-          </TableHead>
-          <TableBody>
-            {pagedRows.map((finding) => (
-              <TableRow key={finding.id} hover>
-                <TableCell>{finding.code}</TableCell>
-                <TableCell>{finding.branch.branchName}</TableCell>
-                <TableCell>{finding.personnel.fullName}</TableCell>
-                <TableCell>{finding.ownerTeam}</TableCell>
-                <TableCell>
-                  <Chip label={finding.status.replace('_', ' ')} color={STATUS_COLOR[finding.status]} size="small" />
-                </TableCell>
-                <TableCell>{new Date(finding.deadline).toLocaleDateString()}</TableCell>
-                <TableCell>
-                  <Button component={Link} to={`/findings/${finding.id}`} size="small" variant="outlined">
-                    View
-                  </Button>
-                </TableCell>
-              </TableRow>
-            ))}
-            {filteredCount === 0 && (
+      <Card elevation={0} sx={{ borderRadius: 3, boxShadow: '0 1px 3px rgba(11, 31, 58, 0.08)' }}>
+        <TableContainer>
+          <Table>
+            <TableHead>
               <TableRow>
-                <TableCell colSpan={7} align="center">
-                  <Typography color="text.secondary">No findings match the current filters.</Typography>
-                </TableCell>
+                <SortableTableCell label="Code" sortKey="code" activeSortKey={sortKey} direction={sortDirection} onSort={handleSort} sx={headerSx} />
+                <SortableTableCell label="Branch" sortKey="branch" activeSortKey={sortKey} direction={sortDirection} onSort={handleSort} sx={headerSx} />
+                <SortableTableCell label="Personnel" sortKey="personnel" activeSortKey={sortKey} direction={sortDirection} onSort={handleSort} sx={headerSx} />
+                <SortableTableCell label="Owner Team" sortKey="ownerTeam" activeSortKey={sortKey} direction={sortDirection} onSort={handleSort} sx={headerSx} />
+                <SortableTableCell label="Status" sortKey="status" activeSortKey={sortKey} direction={sortDirection} onSort={handleSort} sx={headerSx} />
+                <SortableTableCell label="Deadline" sortKey="deadline" activeSortKey={sortKey} direction={sortDirection} onSort={handleSort} sx={headerSx} />
+                <TableCell sx={headerSx}></TableCell>
               </TableRow>
-            )}
-          </TableBody>
-        </Table>
-      </TableContainer>
-      <TablePagination
-        component="div"
-        count={filteredCount}
-        page={page}
-        onPageChange={(_e, newPage) => handlePageChange(newPage)}
-        rowsPerPage={rowsPerPage}
-        onRowsPerPageChange={(e) => handleRowsPerPageChange(Number(e.target.value))}
-        rowsPerPageOptions={[10, 25, 50]}
-      />
+            </TableHead>
+            <TableBody>
+              {pagedRows.map((finding) => {
+                const teamMeta = OWNER_TEAM_ICON[finding.ownerTeam]
+                const TeamIcon = teamMeta.Icon
+                return (
+                  <TableRow key={finding.id} hover>
+                    <TableCell>
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+                        <Box
+                          sx={{
+                            width: 30,
+                            height: 30,
+                            borderRadius: 1.5,
+                            flexShrink: 0,
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            bgcolor: teamMeta.bg,
+                          }}
+                        >
+                          <TeamIcon sx={{ fontSize: 16, color: teamMeta.color }} />
+                        </Box>
+                        <Typography sx={{ fontWeight: 600, color: '#0b1f3a' }}>{finding.code}</Typography>
+                      </Box>
+                    </TableCell>
+                    <TableCell>{finding.branch.branchName}</TableCell>
+                    <TableCell>{finding.personnel.fullName}</TableCell>
+                    <TableCell>{finding.ownerTeam}</TableCell>
+                    <TableCell>
+                      <Chip
+                        label={finding.status.replace('_', ' ')}
+                        size="small"
+                        sx={{ fontWeight: 700, ...CHIP_STYLE[finding.status] }}
+                      />
+                    </TableCell>
+                    <TableCell>{new Date(finding.deadline).toLocaleDateString()}</TableCell>
+                    <TableCell>
+                      <Button component={Link} to={`/findings/${finding.id}`} size="small" variant="outlined">
+                        View
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                )
+              })}
+              {filteredCount === 0 && (
+                <TableRow>
+                  <TableCell colSpan={7} align="center" sx={{ py: 4 }}>
+                    <Typography color="text.secondary">No findings match the current filters.</Typography>
+                  </TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </Table>
+        </TableContainer>
+        <TablePagination
+          component="div"
+          count={filteredCount}
+          page={page}
+          onPageChange={(_e, newPage) => handlePageChange(newPage)}
+          rowsPerPage={rowsPerPage}
+          onRowsPerPageChange={(e) => handleRowsPerPageChange(Number(e.target.value))}
+          rowsPerPageOptions={[10, 25, 50]}
+        />
+      </Card>
     </div>
   )
 }
