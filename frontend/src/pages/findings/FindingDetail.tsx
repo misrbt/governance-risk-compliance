@@ -1,4 +1,4 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react'
 import {
   Alert,
   Avatar,
@@ -14,10 +14,13 @@ import {
   Typography,
 } from '@mui/material'
 import AccessTimeOutlinedIcon from '@mui/icons-material/AccessTimeOutlined'
+import AttachFileOutlinedIcon from '@mui/icons-material/AttachFileOutlined'
 import FactCheckOutlinedIcon from '@mui/icons-material/FactCheckOutlined'
 import ForumOutlinedIcon from '@mui/icons-material/ForumOutlined'
 import GavelOutlinedIcon from '@mui/icons-material/GavelOutlined'
+import ImageOutlinedIcon from '@mui/icons-material/ImageOutlined'
 import InsertDriveFileOutlinedIcon from '@mui/icons-material/InsertDriveFileOutlined'
+import PictureAsPdfOutlinedIcon from '@mui/icons-material/PictureAsPdfOutlined'
 import { useNavigate, useParams } from 'react-router-dom'
 import { PageHeader } from '../../components/PageHeader'
 import { api } from '../../lib/api'
@@ -273,7 +276,7 @@ export function FindingDetail() {
   const [replyNote, setReplyNote] = useState('')
   const [replyTargetDate, setReplyTargetDate] = useState('')
   const [replyStatus, setReplyStatus] = useState<ResponseComplianceStatus>('PENDING')
-  const [replyFile, setReplyFile] = useState<File | null>(null)
+  const [replyFiles, setReplyFiles] = useState<File[]>([])
 
   const [reviewVerdict, setReviewVerdict] = useState<ReviewVerdict>('VERIFIED_COMPLIANCE')
   const [reviewNote, setReviewNote] = useState('')
@@ -286,6 +289,24 @@ export function FindingDetail() {
       recommendation: data.recommendation,
       deadline: data.deadline.slice(0, 10),
     })
+  }
+
+  function handleFilesSelected(e: ChangeEvent<HTMLInputElement>): void {
+    const picked = Array.from(e.target.files ?? [])
+    setReplyFiles((prev) => {
+      const merged = [...prev]
+      for (const file of picked) {
+        if (!merged.some((existing) => existing.name === file.name && existing.size === file.size)) {
+          merged.push(file)
+        }
+      }
+      return merged
+    })
+    e.target.value = ''
+  }
+
+  function removeReplyFile(index: number): void {
+    setReplyFiles((prev) => prev.filter((_, i) => i !== index))
   }
 
   useEffect(() => {
@@ -340,20 +361,22 @@ export function FindingDetail() {
         targetComplianceDate: replyTargetDate,
         complianceStatus: replyStatus,
       })
-      if (replyFile) {
+      if (replyFiles.length > 0) {
         const { data: refreshed } = await api.get<Finding>(`/api/findings/${id}`)
         const newResponseId = refreshed.responses[refreshed.responses.length - 1]?.id
         if (newResponseId) {
-          const uploadForm = new FormData()
-          uploadForm.append('file', replyFile)
-          await api.post(`/api/findings/${id}/responses/${newResponseId}/attachments`, uploadForm)
+          for (const file of replyFiles) {
+            const uploadForm = new FormData()
+            uploadForm.append('file', file)
+            await api.post(`/api/findings/${id}/responses/${newResponseId}/attachments`, uploadForm)
+          }
         }
       }
       showSuccess('Reply submitted successfully')
       setReplyNote('')
       setReplyTargetDate('')
       setReplyStatus('PENDING')
-      setReplyFile(null)
+      setReplyFiles([])
       await load()
     } catch (err: unknown) {
       setError(getApiErrorMessage(err, 'Failed to submit reply'))
@@ -545,7 +568,15 @@ export function FindingDetail() {
       </Card>
 
       {canReply && (
-        <Card elevation={0} sx={cardSx}>
+        <Card
+          elevation={0}
+          sx={{
+            borderRadius: 3,
+            mb: 3,
+            border: '1px solid #f0dfa8',
+            background: 'linear-gradient(180deg, #fffdf6, #fff)',
+          }}
+        >
           <CardContent>
             <Typography variant="h6" sx={{ mb: 2 }}>
               Submit Reply
@@ -584,10 +615,40 @@ export function FindingDetail() {
                 <FormControlLabel value="COMPLIED" control={<Radio />} label="Complied" />
               </RadioGroup>
               <Box sx={{ mb: 2 }}>
-                <Typography variant="body2" sx={{ mb: 0.5 }}>
-                  Proof of compliance (optional)
+                <Typography variant="body2" sx={{ mb: 0.75 }}>
+                  Proof of compliance (optional — images or PDF, multiple allowed)
                 </Typography>
-                <input type="file" onChange={(e) => setReplyFile(e.target.files?.[0] ?? null)} />
+                <Box sx={{ border: '1px dashed', borderColor: 'divider', borderRadius: 2, p: 1.5 }}>
+                  <Button component="label" size="small" variant="outlined" startIcon={<AttachFileOutlinedIcon />}>
+                    Browse files
+                    <input
+                      hidden
+                      type="file"
+                      accept="image/png,image/jpeg,application/pdf"
+                      multiple
+                      onChange={handleFilesSelected}
+                    />
+                  </Button>
+                  {replyFiles.length > 0 && (
+                    <Box sx={{ display: 'flex', gap: 0.75, flexWrap: 'wrap', mt: 1.25 }}>
+                      {replyFiles.map((file, index) => (
+                        <Chip
+                          key={`${file.name}-${file.size}`}
+                          size="small"
+                          onDelete={() => removeReplyFile(index)}
+                          icon={
+                            file.type === 'application/pdf' ? (
+                              <PictureAsPdfOutlinedIcon sx={{ fontSize: '14px !important' }} />
+                            ) : (
+                              <ImageOutlinedIcon sx={{ fontSize: '14px !important' }} />
+                            )
+                          }
+                          label={file.name}
+                        />
+                      ))}
+                    </Box>
+                  )}
+                </Box>
               </Box>
               <Button type="submit" variant="contained" disabled={busy}>
                 Submit Reply
