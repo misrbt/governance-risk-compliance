@@ -1,14 +1,13 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import {
   Alert,
+  Avatar,
   Box,
   Button,
   Card,
   CardContent,
   Chip,
   FormControlLabel,
-  List,
-  ListItem,
   Radio,
   RadioGroup,
   TextField,
@@ -16,14 +15,16 @@ import {
 } from '@mui/material'
 import AccessTimeOutlinedIcon from '@mui/icons-material/AccessTimeOutlined'
 import FactCheckOutlinedIcon from '@mui/icons-material/FactCheckOutlined'
+import ForumOutlinedIcon from '@mui/icons-material/ForumOutlined'
 import GavelOutlinedIcon from '@mui/icons-material/GavelOutlined'
+import InsertDriveFileOutlinedIcon from '@mui/icons-material/InsertDriveFileOutlined'
 import { useNavigate, useParams } from 'react-router-dom'
 import { PageHeader } from '../../components/PageHeader'
 import { api } from '../../lib/api'
 import { getApiErrorMessage } from '../../lib/getApiErrorMessage'
 import { useAuth } from '../../lib/auth-context'
 import { useToast } from '../../lib/ToastContext'
-import type { Finding, FindingOwnerTeam, ResponseComplianceStatus, ReviewVerdict } from './types'
+import type { Finding, FindingOwnerTeam, FindingResponseAttachment, ResponseComplianceStatus, ReviewVerdict } from './types'
 
 const CHIP_STYLE: Record<string, { bgcolor: string; color: string }> = {
   PENDING: { bgcolor: '#fff4e0', color: '#a15c00' },
@@ -94,6 +95,167 @@ const fieldLabelSx = {
   letterSpacing: '0.04em',
   mb: 0.5,
 } as const
+
+function initials(fullName: string): string {
+  const parts = fullName.trim().split(/\s+/)
+  const first = parts[0]?.[0] ?? ''
+  const second = parts.length > 1 ? (parts[parts.length - 1]?.[0] ?? '') : ''
+  return (first + second).toUpperCase()
+}
+
+function isImageAttachment(mimeType: string | null): boolean {
+  return mimeType !== null && mimeType.startsWith('image/')
+}
+
+interface ConversationBubbleProps {
+  align: 'left' | 'right'
+  name: string
+  timestamp: string
+  statusLabel: string
+  statusStyle: { bgcolor: string; color: string }
+  note: string
+  metaLine?: string
+  attachments?: FindingResponseAttachment[]
+  attachmentUrl?: (attachmentId: number) => string
+}
+
+function ConversationBubble({
+  align,
+  name,
+  timestamp,
+  statusLabel,
+  statusStyle,
+  note,
+  metaLine,
+  attachments,
+  attachmentUrl,
+}: ConversationBubbleProps) {
+  const isRight = align === 'right'
+  return (
+    <Box sx={{ display: 'flex', justifyContent: isRight ? 'flex-end' : 'flex-start' }}>
+      <Box sx={{ maxWidth: '78%' }}>
+        <Box
+          sx={{
+            display: 'flex',
+            gap: 0.75,
+            alignItems: 'center',
+            mb: 0.5,
+            flexDirection: isRight ? 'row-reverse' : 'row',
+          }}
+        >
+          <Avatar
+            sx={{
+              width: 22,
+              height: 22,
+              fontSize: '0.65rem',
+              bgcolor: isRight ? '#e6f7f5' : '#eef2ff',
+              color: isRight ? '#0f8f7f' : '#4f5fd1',
+            }}
+          >
+            {initials(name)}
+          </Avatar>
+          <Typography variant="caption" sx={{ fontWeight: 700 }}>
+            {name}
+          </Typography>
+          <Typography variant="caption" color="text.secondary">
+            {new Date(timestamp).toLocaleString()}
+          </Typography>
+        </Box>
+        <Box
+          sx={{
+            borderRadius: 3,
+            ...(isRight ? { borderTopRightRadius: 4 } : { borderTopLeftRadius: 4 }),
+            bgcolor: isRight ? '#0b1f3a' : '#f1f3f8',
+            color: isRight ? '#fff' : 'text.primary',
+            p: 1.5,
+          }}
+        >
+          <Chip label={statusLabel} size="small" sx={{ fontWeight: 700, mb: 0.75, ...statusStyle }} />
+          <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap' }}>
+            {note}
+          </Typography>
+          {metaLine && (
+            <Typography
+              variant="caption"
+              sx={{ display: 'block', mt: 0.5, color: isRight ? 'rgba(255,255,255,0.7)' : 'text.secondary' }}
+            >
+              {metaLine}
+            </Typography>
+          )}
+          {attachments && attachments.length > 0 && attachmentUrl && (
+            <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(90px, 1fr))', gap: 0.75, mt: 1.25 }}>
+              {attachments.map((a) =>
+                isImageAttachment(a.mimeType) ? (
+                  <Box
+                    key={a.id}
+                    component="a"
+                    href={attachmentUrl(a.id)}
+                    target="_blank"
+                    rel="noreferrer"
+                    sx={{
+                      display: 'block',
+                      borderRadius: 1.5,
+                      overflow: 'hidden',
+                      border: '1px solid',
+                      borderColor: isRight ? 'rgba(255,255,255,0.2)' : 'divider',
+                    }}
+                  >
+                    <Box
+                      component="img"
+                      src={attachmentUrl(a.id)}
+                      alt={a.fileName}
+                      sx={{ width: '100%', height: 64, objectFit: 'cover', display: 'block' }}
+                    />
+                  </Box>
+                ) : (
+                  <Box
+                    key={a.id}
+                    component="a"
+                    href={attachmentUrl(a.id)}
+                    target="_blank"
+                    rel="noreferrer"
+                    sx={{
+                      gridColumn: '1 / -1',
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 1,
+                      bgcolor: isRight ? 'rgba(255,255,255,0.08)' : '#fff',
+                      border: '1px solid',
+                      borderColor: isRight ? 'rgba(255,255,255,0.2)' : 'divider',
+                      borderRadius: 1.5,
+                      p: 1,
+                      textDecoration: 'none',
+                    }}
+                  >
+                    <InsertDriveFileOutlinedIcon fontSize="small" sx={{ color: isRight ? '#fff' : '#c62828' }} />
+                    <Box sx={{ minWidth: 0 }}>
+                      <Typography
+                        variant="caption"
+                        sx={{
+                          display: 'block',
+                          color: isRight ? '#fff' : 'text.primary',
+                          fontWeight: 600,
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                          whiteSpace: 'nowrap',
+                        }}
+                      >
+                        {a.fileName}
+                      </Typography>
+                      <Typography variant="caption" sx={{ color: isRight ? 'rgba(255,255,255,0.7)' : 'text.secondary' }}>
+                        {formatBytes(a.fileSize)}
+                      </Typography>
+                    </Box>
+                  </Box>
+                ),
+              )}
+            </Box>
+          )}
+        </Box>
+      </Box>
+    </Box>
+  )
+}
 
 export function FindingDetail() {
   const { id } = useParams<{ id: string }>()
@@ -340,63 +502,45 @@ export function FindingDetail() {
 
       <Card elevation={0} sx={cardSx}>
         <CardContent>
-          <Typography variant="h6" sx={{ mb: 1 }}>
+          <Typography variant="h6" sx={{ mb: 2 }}>
             Timeline
           </Typography>
-          <List>
-            {finding.responses.map((response) => (
-              <ListItem key={response.id} sx={{ display: 'block', borderBottom: 1, borderColor: 'divider', py: 2, px: 0 }}>
-                <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-                  <Typography sx={{ fontWeight: 700 }}>{response.submittedBy.fullName}</Typography>
-                  <Typography variant="body2" color="text.secondary">
-                    {new Date(response.createdAt).toLocaleString()}
-                  </Typography>
-                </Box>
-                <Chip
-                  label={response.complianceStatus}
-                  size="small"
-                  sx={{ fontWeight: 700, my: 1, ...CHIP_STYLE[response.complianceStatus] }}
-                />
-                <Typography sx={{ whiteSpace: 'pre-wrap', mb: 1 }}>{response.note}</Typography>
-                <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
-                  Target compliance date: {new Date(response.targetComplianceDate).toLocaleDateString()}
-                </Typography>
-                {response.attachments.length > 0 && (
-                  <Box component="ul" sx={{ mb: 1, pl: 3 }}>
-                    {response.attachments.map((a) => (
-                      <li key={a.id}>
-                        <a href={downloadUrl(response.id, a.id)}>{a.fileName}</a>{' '}
-                        <Typography component="span" variant="body2" color="text.secondary">
-                          {formatBytes(a.fileSize)}
-                        </Typography>
-                      </li>
-                    ))}
-                  </Box>
-                )}
-                {response.review && (
-                  <Box sx={{ borderTop: 1, borderColor: 'divider', pt: 1, mt: 1 }}>
-                    <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
-                      <Typography sx={{ fontWeight: 700 }}>{response.review.reviewedBy.fullName} reviewed</Typography>
-                      <Typography variant="body2" color="text.secondary">
-                        {new Date(response.review.createdAt).toLocaleString()}
-                      </Typography>
-                    </Box>
-                    <Chip
-                      label={response.review.verdict.replace('_', ' ')}
-                      size="small"
-                      sx={{ fontWeight: 700, my: 1, ...CHIP_STYLE[response.review.verdict] }}
+          {finding.responses.length === 0 ? (
+            <Box sx={{ textAlign: 'center', py: 4 }}>
+              <ForumOutlinedIcon sx={{ fontSize: 28, color: 'text.disabled', mb: 1 }} />
+              <Typography variant="body2" color="text.secondary">
+                No replies yet — waiting on {finding.personnel.fullName}
+              </Typography>
+            </Box>
+          ) : (
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
+              {finding.responses.map((response) => (
+                <Box key={response.id} sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
+                  <ConversationBubble
+                    align="left"
+                    name={response.submittedBy.fullName}
+                    timestamp={response.createdAt}
+                    statusLabel={response.complianceStatus}
+                    statusStyle={CHIP_STYLE[response.complianceStatus]}
+                    note={response.note}
+                    metaLine={`Target compliance date: ${new Date(response.targetComplianceDate).toLocaleDateString()}`}
+                    attachments={response.attachments}
+                    attachmentUrl={(attachmentId) => downloadUrl(response.id, attachmentId)}
+                  />
+                  {response.review && (
+                    <ConversationBubble
+                      align="right"
+                      name={response.review.reviewedBy.fullName}
+                      timestamp={response.review.createdAt}
+                      statusLabel={response.review.verdict.replace('_', ' ')}
+                      statusStyle={CHIP_STYLE[response.review.verdict]}
+                      note={response.review.note}
                     />
-                    <Typography sx={{ whiteSpace: 'pre-wrap' }}>{response.review.note}</Typography>
-                  </Box>
-                )}
-              </ListItem>
-            ))}
-            {finding.responses.length === 0 && (
-              <ListItem sx={{ px: 0 }}>
-                <Typography color="text.secondary">No replies yet</Typography>
-              </ListItem>
-            )}
-          </List>
+                  )}
+                </Box>
+              ))}
+            </Box>
+          )}
         </CardContent>
       </Card>
 
