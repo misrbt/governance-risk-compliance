@@ -31,8 +31,13 @@ export function ToastProvider({ children }: { children: ReactNode }) {
           handleClose()
         }}
         anchorOrigin={{ vertical: 'bottom', horizontal: 'center' }}
+        sx={{ bottom: { xs: 80, sm: 88 } }}
       >
-        <Alert severity="success" onClose={handleClose} sx={{ width: '100%' }}>
+        <Alert
+          severity="success"
+          onClose={handleClose}
+          sx={{ width: '100%', alignItems: 'center', boxShadow: '0 4px 16px rgba(11, 31, 58, 0.16)' }}
+        >
           {message}
         </Alert>
       </Snackbar>
