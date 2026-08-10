@@ -1,15 +1,19 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import {
-  MDBBadge,
-  MDBBtn,
-  MDBCard,
-  MDBCardBody,
-  MDBInput,
-  MDBListGroup,
-  MDBListGroupItem,
-  MDBRadio,
-  MDBTextArea,
-} from 'mdb-react-ui-kit'
+  Alert,
+  Box,
+  Button,
+  Card,
+  CardContent,
+  Chip,
+  FormControlLabel,
+  List,
+  ListItem,
+  Radio,
+  RadioGroup,
+  TextField,
+  Typography,
+} from '@mui/material'
 import { useNavigate, useParams } from 'react-router-dom'
 import { PageHeader } from '../../components/PageHeader'
 import { api } from '../../lib/api'
@@ -17,9 +21,9 @@ import { getApiErrorMessage } from '../../lib/getApiErrorMessage'
 import { useAuth } from '../../lib/auth-context'
 import type { Finding, FindingOwnerTeam, FindingStatus, ResponseComplianceStatus, ReviewVerdict } from './types'
 
-type MDBBadgeColor = 'primary' | 'secondary' | 'success' | 'danger' | 'warning' | 'info' | 'light' | 'dark' | 'white' | 'transparent'
+type ChipColor = 'default' | 'primary' | 'secondary' | 'error' | 'info' | 'success' | 'warning'
 
-const STATUS_COLOR: Record<FindingStatus, MDBBadgeColor> = {
+const STATUS_COLOR: Record<FindingStatus, ChipColor> = {
   PENDING: 'warning',
   COMPLIED: 'info',
   VERIFIED_COMPLIANCE: 'success',
@@ -73,7 +77,11 @@ export function FindingDetail() {
   }, [id])
 
   if (!finding || !user) {
-    return <div className="p-5 text-center text-muted">Loading…</div>
+    return (
+      <Box sx={{ p: 5, textAlign: 'center' }}>
+        <Typography color="text.secondary">Loading…</Typography>
+      </Box>
+    )
   }
 
   const isAssignedOfficer = finding.assignedOfficer.id === user.id
@@ -161,230 +169,235 @@ export function FindingDetail() {
         subtitle={`${finding.branch.branchName} · ${finding.personnel.fullName}`}
         action={
           canEdit && !editing ? (
-            <MDBBtn color="primary" outline onClick={() => setEditing(true)}>
+            <Button variant="outlined" onClick={() => setEditing(true)}>
               Edit
-            </MDBBtn>
+            </Button>
           ) : undefined
         }
       />
 
       {error && (
-        <div className="alert alert-danger" role="alert">
+        <Alert severity="error" sx={{ mb: 2 }}>
           {error}
-        </div>
+        </Alert>
       )}
 
-      <div className="d-flex gap-2 align-items-center mb-3">
-        <MDBBadge color={STATUS_COLOR[finding.status]}>{finding.status.replace('_', ' ')}</MDBBadge>
-        <MDBBadge color="light" className="text-dark">
-          {finding.ownerTeam}
-        </MDBBadge>
-        {finding.policy && <MDBBadge color="secondary">{finding.policy.title}</MDBBadge>}
-      </div>
+      <Box sx={{ display: 'flex', gap: 1, alignItems: 'center', mb: 2 }}>
+        <Chip label={finding.status.replace('_', ' ')} color={STATUS_COLOR[finding.status]} size="small" />
+        <Chip label={finding.ownerTeam} variant="outlined" size="small" />
+        {finding.policy && <Chip label={finding.policy.title} size="small" />}
+      </Box>
 
       {editing ? (
-        <MDBCard className="mb-4" style={{ maxWidth: 720 }}>
-          <MDBCardBody>
-            <form onSubmit={(e) => void handleSaveEdit(e)}>
-              <MDBTextArea
-                className="mb-3"
-                label="Findings Description"
+        <Card sx={{ mb: 3, maxWidth: 720 }}>
+          <CardContent>
+            <Box component="form" onSubmit={(e) => void handleSaveEdit(e)}>
+              <TextField
+                fullWidth
+                multiline
                 rows={4}
+                sx={{ mb: 2 }}
+                label="Findings Description"
                 value={editForm.description}
                 onChange={(e) => setEditForm({ ...editForm, description: e.target.value })}
                 required
               />
-              <MDBTextArea
-                className="mb-3"
-                label="Recommendation"
+              <TextField
+                fullWidth
+                multiline
                 rows={3}
+                sx={{ mb: 2 }}
+                label="Recommendation"
                 value={editForm.recommendation}
                 onChange={(e) => setEditForm({ ...editForm, recommendation: e.target.value })}
                 required
               />
-              <MDBInput
-                className="mb-3"
+              <TextField
+                fullWidth
+                sx={{ mb: 2 }}
                 type="date"
                 label="Deadline"
                 value={editForm.deadline}
                 onChange={(e) => setEditForm({ ...editForm, deadline: e.target.value })}
                 required
+                slotProps={{ inputLabel: { shrink: true } }}
               />
-              <div className="d-flex gap-2">
-                <MDBBtn type="submit" disabled={busy}>
+              <Box sx={{ display: 'flex', gap: 1 }}>
+                <Button type="submit" variant="contained" disabled={busy}>
                   Save
-                </MDBBtn>
-                <MDBBtn color="secondary" onClick={() => setEditing(false)}>
-                  Cancel
-                </MDBBtn>
-              </div>
-            </form>
-          </MDBCardBody>
-        </MDBCard>
+                </Button>
+                <Button onClick={() => setEditing(false)}>Cancel</Button>
+              </Box>
+            </Box>
+          </CardContent>
+        </Card>
       ) : (
         <>
-          <p style={{ whiteSpace: 'pre-wrap' }}>{finding.description}</p>
-          <p className="text-muted">
+          <Typography sx={{ whiteSpace: 'pre-wrap' }}>{finding.description}</Typography>
+          <Typography color="text.secondary" sx={{ mt: 1 }}>
             <strong>Recommendation: </strong>
             {finding.recommendation}
-          </p>
-          <p className="text-muted">
+          </Typography>
+          <Typography color="text.secondary">
             <strong>Deadline: </strong>
             {new Date(finding.deadline).toLocaleDateString()}
-          </p>
+          </Typography>
         </>
       )}
 
-      <h5>Timeline</h5>
-      <MDBListGroup className="mb-4">
+      <Typography variant="h6" sx={{ mt: 3 }}>
+        Timeline
+      </Typography>
+      <List sx={{ mb: 3 }}>
         {finding.responses.map((response) => (
-          <MDBListGroupItem key={response.id}>
-            <div className="d-flex justify-content-between">
-              <strong>{response.submittedBy.fullName}</strong>
-              <span className="text-muted">{new Date(response.createdAt).toLocaleString()}</span>
-            </div>
-            <MDBBadge color={response.complianceStatus === 'COMPLIED' ? 'info' : 'warning'} className="my-1">
-              {response.complianceStatus}
-            </MDBBadge>
-            <p className="mb-1" style={{ whiteSpace: 'pre-wrap' }}>
-              {response.note}
-            </p>
-            <p className="text-muted mb-1">
+          <ListItem key={response.id} sx={{ display: 'block', borderBottom: 1, borderColor: 'divider', py: 2 }}>
+            <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
+              <Typography sx={{ fontWeight: 700 }}>{response.submittedBy.fullName}</Typography>
+              <Typography variant="body2" color="text.secondary">
+                {new Date(response.createdAt).toLocaleString()}
+              </Typography>
+            </Box>
+            <Chip
+              label={response.complianceStatus}
+              color={response.complianceStatus === 'COMPLIED' ? 'info' : 'warning'}
+              size="small"
+              sx={{ my: 1 }}
+            />
+            <Typography sx={{ whiteSpace: 'pre-wrap', mb: 1 }}>{response.note}</Typography>
+            <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
               Target compliance date: {new Date(response.targetComplianceDate).toLocaleDateString()}
-            </p>
+            </Typography>
             {response.attachments.length > 0 && (
-              <ul className="mb-2">
+              <Box component="ul" sx={{ mb: 1, pl: 3 }}>
                 {response.attachments.map((a) => (
                   <li key={a.id}>
                     <a href={downloadUrl(response.id, a.id)}>{a.fileName}</a>{' '}
-                    <span className="text-muted">{formatBytes(a.fileSize)}</span>
+                    <Typography component="span" variant="body2" color="text.secondary">
+                      {formatBytes(a.fileSize)}
+                    </Typography>
                   </li>
                 ))}
-              </ul>
+              </Box>
             )}
             {response.review && (
-              <div className="border-top pt-2 mt-2">
-                <div className="d-flex justify-content-between">
-                  <strong>{response.review.reviewedBy.fullName} reviewed</strong>
-                  <span className="text-muted">{new Date(response.review.createdAt).toLocaleString()}</span>
-                </div>
-                <MDBBadge color={response.review.verdict === 'VERIFIED_COMPLIANCE' ? 'success' : 'danger'} className="my-1">
-                  {response.review.verdict.replace('_', ' ')}
-                </MDBBadge>
-                <p className="mb-0" style={{ whiteSpace: 'pre-wrap' }}>
-                  {response.review.note}
-                </p>
-              </div>
+              <Box sx={{ borderTop: 1, borderColor: 'divider', pt: 1, mt: 1 }}>
+                <Box sx={{ display: 'flex', justifyContent: 'space-between' }}>
+                  <Typography sx={{ fontWeight: 700 }}>{response.review.reviewedBy.fullName} reviewed</Typography>
+                  <Typography variant="body2" color="text.secondary">
+                    {new Date(response.review.createdAt).toLocaleString()}
+                  </Typography>
+                </Box>
+                <Chip
+                  label={response.review.verdict.replace('_', ' ')}
+                  color={response.review.verdict === 'VERIFIED_COMPLIANCE' ? 'success' : 'error'}
+                  size="small"
+                  sx={{ my: 1 }}
+                />
+                <Typography sx={{ whiteSpace: 'pre-wrap' }}>{response.review.note}</Typography>
+              </Box>
             )}
-          </MDBListGroupItem>
+          </ListItem>
         ))}
-        {finding.responses.length === 0 && <MDBListGroupItem className="text-muted">No replies yet</MDBListGroupItem>}
-      </MDBListGroup>
+        {finding.responses.length === 0 && (
+          <ListItem>
+            <Typography color="text.secondary">No replies yet</Typography>
+          </ListItem>
+        )}
+      </List>
 
       {canReply && (
-        <MDBCard style={{ maxWidth: 720 }} className="mb-4">
-          <MDBCardBody>
-            <h5>Submit Reply</h5>
-            <form onSubmit={(e) => void handleSubmitReply(e)}>
-              <MDBTextArea
-                className="mb-3"
-                label="Reply"
+        <Card sx={{ maxWidth: 720, mb: 3 }}>
+          <CardContent>
+            <Typography variant="h6" sx={{ mb: 2 }}>
+              Submit Reply
+            </Typography>
+            <Box component="form" onSubmit={(e) => void handleSubmitReply(e)}>
+              <TextField
+                fullWidth
+                multiline
                 rows={3}
+                sx={{ mb: 2 }}
+                label="Reply"
                 value={replyNote}
                 onChange={(e) => setReplyNote(e.target.value)}
                 required
               />
-              <MDBInput
-                className="mb-3"
+              <TextField
+                fullWidth
+                sx={{ mb: 2 }}
                 type="date"
                 label="Target Compliance Date"
                 value={replyTargetDate}
                 onChange={(e) => setReplyTargetDate(e.target.value)}
                 required
+                slotProps={{ inputLabel: { shrink: true } }}
               />
-              <div className="mb-3">
-                <label className="form-label">Status</label>
-                <div>
-                  <MDBRadio
-                    inline
-                    id="reply-pending"
-                    name="replyStatus"
-                    label="Pending (still working)"
-                    checked={replyStatus === 'PENDING'}
-                    onChange={() => setReplyStatus('PENDING')}
-                  />
-                  <MDBRadio
-                    inline
-                    id="reply-complied"
-                    name="replyStatus"
-                    label="Complied"
-                    checked={replyStatus === 'COMPLIED'}
-                    onChange={() => setReplyStatus('COMPLIED')}
-                  />
-                </div>
-              </div>
-              <div className="mb-3">
-                <label className="form-label" htmlFor="reply-attachment">Proof of compliance (optional)</label>
-                <input
-                  id="reply-attachment"
-                  type="file"
-                  onChange={(e) => setReplyFile(e.target.files?.[0] ?? null)}
-                  className="form-control"
-                />
-              </div>
-              <MDBBtn type="submit" disabled={busy}>
+              <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                Status
+              </Typography>
+              <RadioGroup
+                row
+                sx={{ mb: 2 }}
+                value={replyStatus}
+                onChange={(e) => setReplyStatus(e.target.value as ResponseComplianceStatus)}
+              >
+                <FormControlLabel value="PENDING" control={<Radio />} label="Pending (still working)" />
+                <FormControlLabel value="COMPLIED" control={<Radio />} label="Complied" />
+              </RadioGroup>
+              <Box sx={{ mb: 2 }}>
+                <Typography variant="body2" sx={{ mb: 0.5 }}>
+                  Proof of compliance (optional)
+                </Typography>
+                <input type="file" onChange={(e) => setReplyFile(e.target.files?.[0] ?? null)} />
+              </Box>
+              <Button type="submit" variant="contained" disabled={busy}>
                 Submit Reply
-              </MDBBtn>
-            </form>
-          </MDBCardBody>
-        </MDBCard>
+              </Button>
+            </Box>
+          </CardContent>
+        </Card>
       )}
 
       {canReview && latestResponse && (
-        <MDBCard style={{ maxWidth: 720 }} className="mb-4">
-          <MDBCardBody>
-            <h5>Review Reply</h5>
-            <form onSubmit={(e) => void handleSubmitReview(e)}>
-              <div className="mb-3">
-                <label className="form-label">Verdict</label>
-                <div>
-                  <MDBRadio
-                    inline
-                    id="verdict-verified"
-                    name="reviewVerdict"
-                    label="Verified Compliance"
-                    checked={reviewVerdict === 'VERIFIED_COMPLIANCE'}
-                    onChange={() => setReviewVerdict('VERIFIED_COMPLIANCE')}
-                  />
-                  <MDBRadio
-                    inline
-                    id="verdict-not-acceptable"
-                    name="reviewVerdict"
-                    label="Not Acceptable"
-                    checked={reviewVerdict === 'NOT_ACCEPTABLE'}
-                    onChange={() => setReviewVerdict('NOT_ACCEPTABLE')}
-                  />
-                </div>
-              </div>
-              <MDBTextArea
-                className="mb-3"
-                label="Note"
+        <Card sx={{ maxWidth: 720, mb: 3 }}>
+          <CardContent>
+            <Typography variant="h6" sx={{ mb: 2 }}>
+              Review Reply
+            </Typography>
+            <Box component="form" onSubmit={(e) => void handleSubmitReview(e)}>
+              <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                Verdict
+              </Typography>
+              <RadioGroup
+                row
+                sx={{ mb: 2 }}
+                value={reviewVerdict}
+                onChange={(e) => setReviewVerdict(e.target.value as ReviewVerdict)}
+              >
+                <FormControlLabel value="VERIFIED_COMPLIANCE" control={<Radio />} label="Verified Compliance" />
+                <FormControlLabel value="NOT_ACCEPTABLE" control={<Radio />} label="Not Acceptable" />
+              </RadioGroup>
+              <TextField
+                fullWidth
+                multiline
                 rows={3}
+                sx={{ mb: 2 }}
+                label="Note"
                 value={reviewNote}
                 onChange={(e) => setReviewNote(e.target.value)}
                 required
               />
-              <MDBBtn type="submit" disabled={busy}>
+              <Button type="submit" variant="contained" disabled={busy}>
                 Submit Review
-              </MDBBtn>
-            </form>
-          </MDBCardBody>
-        </MDBCard>
+              </Button>
+            </Box>
+          </CardContent>
+        </Card>
       )}
 
-      <MDBBtn color="link" onClick={() => navigate('/findings')} className="ps-0">
+      <Button onClick={() => navigate('/findings')} sx={{ pl: 0 }}>
         ← Back to Findings
-      </MDBBtn>
+      </Button>
     </div>
   )
 }
