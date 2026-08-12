@@ -147,6 +147,51 @@ export async function deleteAttachment(req: AuthenticatedRequest, res: Response)
   }
 }
 
+export async function uploadDescriptionImage(req: AuthenticatedRequest, res: Response): Promise<void> {
+  const file = req.file;
+  if (!file) {
+    res.status(400).json({ error: 'No image uploaded' });
+    return;
+  }
+  try {
+    const result = await policiesService.setDescriptionImage(
+      Number(req.params.id),
+      file,
+      getAuthUserId(req),
+      req.ip ?? null
+    );
+    res.status(201).json(result);
+  } catch (err) {
+    if (handleServiceError(err, res)) return;
+    throw err;
+  }
+}
+
+export async function deleteDescriptionImage(req: AuthenticatedRequest, res: Response): Promise<void> {
+  try {
+    await policiesService.removeDescriptionImage(Number(req.params.id), getAuthUserId(req), req.ip ?? null);
+    res.status(204).send();
+  } catch (err) {
+    if (handleServiceError(err, res)) return;
+    throw err;
+  }
+}
+
+export async function downloadDescriptionImage(req: AuthenticatedRequest, res: Response): Promise<void> {
+  try {
+    const { absolutePath, mimeType } = await policiesService.getDescriptionImageForServe(Number(req.params.id));
+    res.setHeader('Content-Type', mimeType ?? 'application/octet-stream');
+    const stream = fs.createReadStream(absolutePath);
+    stream.on('error', (err) => {
+      res.status(500).json({ error: err.message });
+    });
+    stream.pipe(res);
+  } catch (err) {
+    if (handleServiceError(err, res)) return;
+    throw err;
+  }
+}
+
 export async function downloadAttachment(req: AuthenticatedRequest, res: Response): Promise<void> {
   try {
     const { attachment, absolutePath } = await policiesService.getAttachmentForDownload(

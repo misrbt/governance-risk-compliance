@@ -422,6 +422,88 @@ export async function removeAttachment(
   });
 }
 
+export async function setDescriptionImage(
+  policyId: number,
+  file: UploadedFile,
+  actorId: number,
+  ipAddress: string | null
+) {
+  const policy = await prisma.policy.findUniqueOrThrow({ where: { id: policyId } });
+  if (policy.status !== 'DRAFT') {
+    fs.unlinkSync(path.join(POLICY_UPLOAD_ROOT, String(policyId), file.filename));
+    throw new PolicyServiceError('The description image can only be set on a draft policy', 409);
+  }
+
+  if (policy.descriptionImageUrl) {
+    const previousPath = path.join(POLICY_UPLOAD_ROOT, policy.descriptionImageUrl);
+    if (fs.existsSync(previousPath)) {
+      fs.unlinkSync(previousPath);
+    }
+  }
+
+  const updated = await prisma.policy.update({
+    where: { id: policyId },
+    data: {
+      descriptionImageUrl: path.join(String(policyId), file.filename),
+      descriptionImageMimeType: file.mimetype,
+    },
+  });
+
+  await logAction({
+    userId: actorId,
+    module: 'policies',
+    action: 'DESCRIPTION_IMAGE_UPLOAD',
+    recordId: String(policyId),
+    description: `Set description image on policy "${policy.title}"`,
+    ipAddress,
+  });
+
+  return { descriptionImageUrl: updated.descriptionImageUrl, descriptionImageMimeType: updated.descriptionImageMimeType };
+}
+
+export async function removeDescriptionImage(policyId: number, actorId: number, ipAddress: string | null) {
+  const policy = await prisma.policy.findUniqueOrThrow({ where: { id: policyId } });
+  if (policy.status !== 'DRAFT') {
+    throw new PolicyServiceError('The description image can only be removed from a draft policy', 409);
+  }
+  if (!policy.descriptionImageUrl) {
+    return;
+  }
+
+  const absolutePath = path.join(POLICY_UPLOAD_ROOT, policy.descriptionImageUrl);
+  if (fs.existsSync(absolutePath)) {
+    fs.unlinkSync(absolutePath);
+  }
+
+  await prisma.policy.update({
+    where: { id: policyId },
+    data: { descriptionImageUrl: null, descriptionImageMimeType: null },
+  });
+
+  await logAction({
+    userId: actorId,
+    module: 'policies',
+    action: 'DESCRIPTION_IMAGE_DELETE',
+    recordId: String(policyId),
+    description: `Removed description image from policy "${policy.title}"`,
+    ipAddress,
+  });
+}
+
+export async function getDescriptionImageForServe(policyId: number) {
+  const policy = await prisma.policy.findUniqueOrThrow({ where: { id: policyId } });
+  if (!policy.descriptionImageUrl) {
+    throw new PolicyServiceError('This policy has no description image', 404);
+  }
+
+  const absolutePath = path.join(POLICY_UPLOAD_ROOT, policy.descriptionImageUrl);
+  if (!fs.existsSync(absolutePath)) {
+    throw new PolicyServiceError('Description image file is missing on disk', 404);
+  }
+
+  return { absolutePath, mimeType: policy.descriptionImageMimeType };
+}
+
 export async function getAttachmentForDownload(policyId: number, attachmentId: number) {
   const attachment = await prisma.policyAttachment.findUniqueOrThrow({ where: { id: attachmentId } });
   if (attachment.policyId !== policyId) {

@@ -21,7 +21,7 @@ const ALLOWED_MIME_TYPES = new Set([
 
 const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024;
 
-const storage = multer.diskStorage({
+const policyStorage = multer.diskStorage({
   destination(req, _file, cb) {
     const policyId = String(req.params.id);
     const dir = path.join(POLICY_UPLOAD_ROOT, policyId);
@@ -34,11 +34,25 @@ const storage = multer.diskStorage({
 });
 
 export const uploadPolicyAttachment = multer({
-  storage,
+  storage: policyStorage,
   limits: { fileSize: MAX_FILE_SIZE_BYTES },
   fileFilter(_req, file, cb) {
     if (!ALLOWED_MIME_TYPES.has(file.mimetype)) {
       cb(new Error('Unsupported file type'));
+      return;
+    }
+    cb(null, true);
+  },
+});
+
+const DESCRIPTION_IMAGE_MIME_TYPES = new Set(['image/png', 'image/jpeg']);
+
+export const uploadPolicyDescriptionImage = multer({
+  storage: policyStorage,
+  limits: { fileSize: MAX_FILE_SIZE_BYTES },
+  fileFilter(_req, file, cb) {
+    if (!DESCRIPTION_IMAGE_MIME_TYPES.has(file.mimetype)) {
+      cb(new Error('Description image must be PNG or JPEG'));
       return;
     }
     cb(null, true);

@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import { verifyJwt } from '../../middleware/auth.js';
 import { requirePermission } from '../../middleware/requirePermission.js';
-import { uploadPolicyAttachment } from '../../middleware/upload.js';
+import { uploadPolicyAttachment, uploadPolicyDescriptionImage } from '../../middleware/upload.js';
 import * as policiesController from './policies.controller.js';
 
 export const policiesRouter = Router();
@@ -49,4 +49,21 @@ policiesRouter.get(
   '/policies/:id/attachments/:attachmentId/download',
   requirePermission('policies.view'),
   policiesController.downloadAttachment
+);
+
+policiesRouter.post(
+  '/policies/:id/description-image',
+  requirePermission('policies.upload_document'),
+  uploadPolicyDescriptionImage.single('image'),
+  policiesController.uploadDescriptionImage
+);
+policiesRouter.delete(
+  '/policies/:id/description-image',
+  requirePermission('policies.upload_document'),
+  policiesController.deleteDescriptionImage
+);
+policiesRouter.get(
+  '/policies/:id/description-image',
+  requirePermission('policies.view'),
+  policiesController.downloadDescriptionImage
 );
