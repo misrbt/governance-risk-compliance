@@ -143,19 +143,24 @@ model User {
 }
 
 model Policy {
-  id          Int               @id @default(autoincrement())
-  title       String
-  description String            @db.Text
-  type        PolicyType
-  category    String?
-  version     Int               @default(1)
-  groupId     Int
-  status      PolicyStatus      @default(DRAFT)
-  targetScope PolicyTargetScope @default(ALL)
-  createdById Int
-  publishedAt DateTime?
-  createdAt   DateTime          @default(now())
-  updatedAt   DateTime          @updatedAt
+  id                       Int               @id @default(autoincrement())
+  title                    String
+  description              String?           @db.Text
+  type                     PolicyType
+  category                 String?
+  memoNumber               String?
+  memoDate                 DateTime?
+  publishDate              DateTime?
+  descriptionImageUrl      String?
+  descriptionImageMimeType String?
+  version                  Int               @default(1)
+  groupId                  Int
+  status                   PolicyStatus      @default(DRAFT)
+  targetScope              PolicyTargetScope @default(ALL)
+  createdById              Int
+  publishedAt              DateTime?
+  createdAt                DateTime          @default(now())
+  updatedAt                DateTime          @updatedAt
 
   createdBy        User                    @relation("PolicyCreatedBy", fields: [createdById], references: [id])
   targets          PolicyTarget[]
