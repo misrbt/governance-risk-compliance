@@ -15,9 +15,12 @@ function hasAtLeastOneTarget(data: {
 export const createPolicySchema = z
   .object({
     title: z.string().min(1),
-    description: z.string().min(1),
+    description: z.string().min(1).nullable().optional(),
     type: policyTypeSchema,
     category: z.string().optional(),
+    memoNumber: z.string().min(1),
+    memoDate: z.coerce.date(),
+    publishDate: z.coerce.date(),
     targetScope: targetScopeSchema.default('ALL'),
     targetDepartmentIds: z.array(z.number().int()).optional(),
     targetBranchIds: z.array(z.number().int()).optional(),
@@ -30,9 +33,12 @@ export const createPolicySchema = z
 export const updatePolicySchema = z
   .object({
     title: z.string().min(1).optional(),
-    description: z.string().min(1).optional(),
+    description: z.string().min(1).nullable().optional(),
     type: policyTypeSchema.optional(),
     category: z.string().optional(),
+    memoNumber: z.string().min(1).optional(),
+    memoDate: z.coerce.date().optional(),
+    publishDate: z.coerce.date().optional(),
     targetScope: targetScopeSchema.optional(),
     targetDepartmentIds: z.array(z.number().int()).optional(),
     targetBranchIds: z.array(z.number().int()).optional(),
