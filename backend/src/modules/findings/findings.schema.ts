@@ -14,8 +14,8 @@ export const createFindingSchema = z.object({
   branchId: z.number().int().optional(),
   target: findingTargetSchema,
   description: z.string().min(1),
-  recommendation: z.string().min(1),
-  policyId: z.number().int().optional(),
+  recommendation: z.string().optional(),
+  policyId: z.number().int(),
   ownerTeam: ownerTeamSchema,
   assignedOfficerId: z.number().int(),
 });

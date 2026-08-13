@@ -154,8 +154,8 @@ export function FindingCreateModal({ open, onClose }: FindingCreateModalProps) {
         refId: form.targetType === 'ORGANIZATION' ? undefined : Number(form.targetRefId),
       },
       description: form.description,
-      recommendation: form.recommendation,
-      policyId: form.policyId ? Number(form.policyId) : undefined,
+      recommendation: form.recommendation || undefined,
+      policyId: Number(form.policyId),
       ownerTeam: form.ownerTeam,
       assignedOfficerId: Number(form.assignedOfficerId),
     }
@@ -320,20 +320,20 @@ export function FindingCreateModal({ open, onClose }: FindingCreateModalProps) {
             multiline
             rows={3}
             sx={{ mb: 2 }}
-            label="Recommendation"
+            label="Recommendation (optional)"
             value={form.recommendation}
             onChange={(e) => setForm({ ...form, recommendation: e.target.value })}
-            required
           />
           <TextField
             select
             fullWidth
             sx={{ mb: 3 }}
-            label="Tag with Policy (optional)"
+            label="Tag with Policy"
             value={form.policyId}
             onChange={(e) => setForm({ ...form, policyId: e.target.value })}
+            required
           >
-            <MenuItem value="">None</MenuItem>
+            <MenuItem value="">Select policy…</MenuItem>
             {policies.map((policy) => (
               <MenuItem key={policy.id} value={String(policy.id)}>
                 {policy.title}
