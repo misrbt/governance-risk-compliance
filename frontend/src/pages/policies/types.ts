@@ -19,9 +19,13 @@ export interface PolicyTargetRef {
 export interface Policy {
   id: number
   title: string
-  description: string
+  description: string | null
   type: PolicyType
   category: string | null
+  memoNumber: string | null
+  memoDate: string | null
+  publishDate: string | null
+  descriptionImageUrl: string | null
   version: number
   groupId: number
   status: PolicyStatus
