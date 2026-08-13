@@ -4,11 +4,9 @@ import {
   Button,
   Card,
   Chip,
-  FormControlLabel,
   InputAdornment,
   MenuItem,
   Paper,
-  Switch,
   Table,
   TableBody,
   TableCell,
@@ -37,8 +35,6 @@ const CHIP_STYLE: Record<string, { bgcolor: string; color: string }> = {
   DRAFT: { bgcolor: '#eef0f4', color: '#6b7280' },
   ARCHIVED: { bgcolor: '#eef0f4', color: '#6b7280' },
   CATEGORY: { bgcolor: '#f0eeff', color: '#4636d6' },
-  ACKNOWLEDGED: { bgcolor: '#e8f5ee', color: '#1e7d4e' },
-  PENDING: { bgcolor: '#fff4e0', color: '#a15c00' },
 }
 
 const TYPE_ICON: Record<PolicyType, { Icon: typeof DescriptionOutlinedIcon; bg: string; color: string }> = {
@@ -60,7 +56,6 @@ export function PolicyList() {
   const [policies, setPolicies] = useState<Policy[]>([])
   const [typeFilter, setTypeFilter] = useState<PolicyType | 'ALL'>('ALL')
   const [statusFilter, setStatusFilter] = useState<PolicyStatus | 'ALL'>('ALL')
-  const [needsAckOnly, setNeedsAckOnly] = useState(false)
   const [createOpen, setCreateOpen] = useState(false)
 
   async function load(): Promise<void> {
@@ -76,7 +71,6 @@ export function PolicyList() {
   const filterFn = (policy: Policy): boolean => {
     if (typeFilter !== 'ALL' && policy.type !== typeFilter) return false
     if (statusFilter !== 'ALL' && policy.status !== statusFilter) return false
-    if (needsAckOnly && !policy.needsMyAcknowledgement) return false
     return true
   }
 
@@ -180,18 +174,6 @@ export function PolicyList() {
             },
           }}
         />
-        <FormControlLabel
-          control={
-            <Switch
-              checked={needsAckOnly}
-              onChange={(e) => {
-                setNeedsAckOnly(e.target.checked)
-                resetPage()
-              }}
-            />
-          }
-          label="Needs my acknowledgement"
-        />
       </Paper>
 
       <Card elevation={0} sx={{ borderRadius: 3, boxShadow: '0 1px 3px rgba(11, 31, 58, 0.08)' }}>
@@ -204,7 +186,6 @@ export function PolicyList() {
                 <SortableTableCell label="Status" sortKey="status" activeSortKey={sortKey} direction={sortDirection} onSort={handleSort} sx={headerSx} />
                 <SortableTableCell label="Category" sortKey="category" activeSortKey={sortKey} direction={sortDirection} onSort={handleSort} sx={headerSx} />
                 <SortableTableCell label="Published" sortKey="published" activeSortKey={sortKey} direction={sortDirection} onSort={handleSort} sx={headerSx} />
-                <TableCell sx={headerSx}>My acknowledgement</TableCell>
                 <TableCell sx={headerSx}></TableCell>
               </TableRow>
             </TableHead>
@@ -246,17 +227,6 @@ export function PolicyList() {
                     </TableCell>
                     <TableCell>{policy.publishedAt ? new Date(policy.publishedAt).toLocaleDateString() : '—'}</TableCell>
                     <TableCell>
-                      {policy.status !== 'PUBLISHED' ? (
-                        '—'
-                      ) : policy.myAcknowledgedAt ? (
-                        <Chip label="Acknowledged" size="small" sx={{ fontWeight: 700, ...CHIP_STYLE.ACKNOWLEDGED }} />
-                      ) : policy.needsMyAcknowledgement ? (
-                        <Chip label="Pending" size="small" sx={{ fontWeight: 700, ...CHIP_STYLE.PENDING }} />
-                      ) : (
-                        '—'
-                      )}
-                    </TableCell>
-                    <TableCell>
                       <Button component={Link} to={`/policies/${policy.id}`} size="small" variant="outlined">
                         View
                       </Button>
@@ -266,7 +236,7 @@ export function PolicyList() {
               })}
               {filteredCount === 0 && (
                 <TableRow>
-                  <TableCell colSpan={7} align="center" sx={{ py: 4 }}>
+                  <TableCell colSpan={6} align="center" sx={{ py: 4 }}>
                     <Typography color="text.secondary">No policies match the current filters.</Typography>
                   </TableCell>
                 </TableRow>
