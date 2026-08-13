@@ -39,14 +39,13 @@ enum FindingStatus {
   VERIFIED_COMPLIANCE
 }
 
-enum ResponseComplianceStatus {
-  PENDING
-  COMPLIED
-}
-
 enum ReviewVerdict {
   VERIFIED_COMPLIANCE
   NOT_ACCEPTABLE
+}
+
+enum NotificationType {
+  FINDING_DEADLINE_SET
 }
 
 model Department {
@@ -60,6 +59,18 @@ model Department {
   policyTargets PolicyTarget[]
 
   @@map("departments")
+}
+
+model Position {
+  id        Int      @id @default(autoincrement())
+  name      String   @unique
+  status    Status   @default(ACTIVE)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  users User[]
+
+  @@map("positions")
 }
 
 model Branch {
@@ -119,6 +130,7 @@ model User {
   email        String   @unique
   passwordHash String
   position     String
+  positionId   Int?
   departmentId Int
   branchId     Int?
   roleId       Int
@@ -126,8 +138,9 @@ model User {
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
 
-  department Department @relation(fields: [departmentId], references: [id])
-  branch     Branch?    @relation(fields: [branchId], references: [id])
+  department  Department @relation(fields: [departmentId], references: [id])
+  branch      Branch?    @relation(fields: [branchId], references: [id])
+  positionRef Position? @relation(fields: [positionId], references: [id])
   role       Role       @relation(fields: [roleId], references: [id])
   auditLogs  AuditLog[]
 
@@ -138,8 +151,24 @@ model User {
   findingsCreated           Finding[]         @relation("FindingCreatedBy")
   findingResponses          FindingResponse[]
   findingReviews            FindingReview[]
+  notifications             Notification[]
 
   @@map("users")
+}
+
+model Notification {
+  id        Int              @id @default(autoincrement())
+  userId    Int
+  type      NotificationType
+  message   String           @db.Text
+  link      String?
+  read      Boolean          @default(false)
+  createdAt DateTime         @default(now())
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("notifications")
 }
 
 model Policy {
@@ -220,7 +249,7 @@ model Finding {
   personnelId       Int
   description       String            @db.Text
   recommendation    String            @db.Text
-  deadline          DateTime
+  deadline          DateTime?
   policyId          Int?
   ownerTeam         FindingOwnerTeam
   assignedOfficerId Int
@@ -248,10 +277,9 @@ model FindingResponse {
   id                   Int                       @id @default(autoincrement())
   findingId            Int
   submittedById        Int
-  note                 String                    @db.Text
-  targetComplianceDate DateTime
-  complianceStatus     ResponseComplianceStatus
-  createdAt            DateTime                  @default(now())
+  note                 String   @db.Text
+  targetComplianceDate DateTime?
+  createdAt            DateTime @default(now())
 
   finding     Finding                     @relation(fields: [findingId], references: [id], onDelete: Cascade)
   submittedBy User                        @relation(fields: [submittedById], references: [id])
