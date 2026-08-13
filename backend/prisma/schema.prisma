@@ -153,7 +153,6 @@ model User {
 
   createdPolicies         Policy[]                @relation("PolicyCreatedBy")
   policyAcknowledgements  PolicyAcknowledgement[]
-  findingsAsPersonnel       Finding[]         @relation("FindingPersonnel")
   findingsAsAssignedOfficer Finding[]         @relation("FindingAssignedOfficer")
   findingsCreated           Finding[]         @relation("FindingCreatedBy")
   findingAssignments        FindingAssignee[]
@@ -254,7 +253,6 @@ model Finding {
   id                Int               @id @default(autoincrement())
   code              String            @unique
   branchId          Int?
-  personnelId       Int
   description       String            @db.Text
   recommendation    String            @db.Text
   deadline          DateTime?
@@ -262,15 +260,14 @@ model Finding {
   ownerTeam         FindingOwnerTeam
   assignedOfficerId Int
   status            FindingStatus     @default(PENDING)
-  targetType        FindingTargetType?
+  targetType        FindingTargetType
   targetRefId       Int?
-  targetLabel       String?
+  targetLabel       String
   createdById       Int
   createdAt         DateTime          @default(now())
   updatedAt         DateTime          @updatedAt
 
   branch          Branch?           @relation(fields: [branchId], references: [id])
-  personnel       User              @relation("FindingPersonnel", fields: [personnelId], references: [id])
   policy          Policy?         @relation(fields: [policyId], references: [id])
   assignedOfficer User              @relation("FindingAssignedOfficer", fields: [assignedOfficerId], references: [id])
   createdBy       User              @relation("FindingCreatedBy", fields: [createdById], references: [id])
@@ -279,7 +276,6 @@ model Finding {
   reviews         FindingReview[]
 
   @@index([branchId])
-  @@index([personnelId])
   @@index([status])
   @@index([ownerTeam])
   @@map("findings")
@@ -305,14 +301,14 @@ model FindingAssignee {
 model FindingResponse {
   id                   Int                       @id @default(autoincrement())
   findingId            Int
-  assigneeId           Int?
+  assigneeId           Int
   submittedById        Int
   note                 String   @db.Text
   targetComplianceDate DateTime?
   createdAt            DateTime @default(now())
 
   finding     Finding                     @relation(fields: [findingId], references: [id], onDelete: Cascade)
-  assignee    FindingAssignee?            @relation(fields: [assigneeId], references: [id], onDelete: Cascade)
+  assignee    FindingAssignee             @relation(fields: [assigneeId], references: [id], onDelete: Cascade)
   submittedBy User                        @relation(fields: [submittedById], references: [id])
   attachments FindingResponseAttachment[]
   review      FindingReview?
