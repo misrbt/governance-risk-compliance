@@ -18,7 +18,7 @@ import { errorHandler } from './middleware/errorHandler.js';
 export function createApp() {
   const app = express();
 
-  app.use(helmet());
+  app.use(helmet({ crossOriginResourcePolicy: { policy: 'cross-origin' } }));
   app.use(
     cors({
       origin: process.env.CORS_ORIGIN?.split(',') ?? ['http://localhost:5173'],
