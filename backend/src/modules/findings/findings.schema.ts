@@ -2,15 +2,19 @@ import { z } from 'zod';
 
 const ownerTeamSchema = z.enum(['AUDIT', 'COMPLIANCE']);
 const findingStatusSchema = z.enum(['PENDING', 'COMPLIED', 'VERIFIED_COMPLIANCE']);
-const responseComplianceStatusSchema = z.enum(['PENDING', 'COMPLIED']);
 const reviewVerdictSchema = z.enum(['VERIFIED_COMPLIANCE', 'NOT_ACCEPTABLE']);
+const findingTargetTypeSchema = z.enum(['DEPARTMENT', 'BRANCH', 'POSITION', 'USER', 'ORGANIZATION']);
+
+const findingTargetSchema = z.object({
+  type: findingTargetTypeSchema,
+  refId: z.number().int().optional(),
+});
 
 export const createFindingSchema = z.object({
-  branchId: z.number().int(),
-  personnelId: z.number().int(),
+  branchId: z.number().int().optional(),
+  target: findingTargetSchema,
   description: z.string().min(1),
   recommendation: z.string().min(1),
-  deadline: z.coerce.date(),
   policyId: z.number().int().optional(),
   ownerTeam: ownerTeamSchema,
   assignedOfficerId: z.number().int(),
@@ -19,17 +23,19 @@ export const createFindingSchema = z.object({
 export const updateFindingSchema = z.object({
   description: z.string().min(1).optional(),
   recommendation: z.string().min(1).optional(),
-  deadline: z.coerce.date().optional(),
   policyId: z.number().int().nullable().optional(),
+});
+
+export const setFindingDeadlineSchema = z.object({
+  deadline: z.coerce.date(),
 });
 
 export const submitResponseSchema = z.object({
   note: z.string().min(1),
-  targetComplianceDate: z.coerce.date(),
-  complianceStatus: responseComplianceStatusSchema,
 });
 
 export const submitReviewSchema = z.object({
+  assigneeId: z.number().int(),
   verdict: reviewVerdictSchema,
   note: z.string().min(1),
 });
@@ -47,8 +53,11 @@ export const lookupOfficersQuerySchema = z.object({
   team: ownerTeamSchema,
 });
 
+export type FindingTargetType = z.infer<typeof findingTargetTypeSchema>;
+export type FindingTarget = z.infer<typeof findingTargetSchema>;
 export type CreateFindingInput = z.infer<typeof createFindingSchema>;
 export type UpdateFindingInput = z.infer<typeof updateFindingSchema>;
+export type SetFindingDeadlineInput = z.infer<typeof setFindingDeadlineSchema>;
 export type SubmitResponseInput = z.infer<typeof submitResponseSchema>;
 export type SubmitReviewInput = z.infer<typeof submitReviewSchema>;
 export type ListFindingsQuery = z.infer<typeof listFindingsQuerySchema>;
