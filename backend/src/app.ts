@@ -12,6 +12,7 @@ import { branchesRouter } from './modules/branches/branches.routes.js';
 import { rolesRouter } from './modules/roles/roles.routes.js';
 import { auditRouter } from './modules/audit/audit.routes.js';
 import { policiesRouter } from './modules/policies/policies.routes.js';
+import { positionsRouter } from './modules/positions/positions.routes.js';
 import { findingsRouter } from './modules/findings/findings.routes.js';
 import { errorHandler } from './middleware/errorHandler.js';
 
@@ -38,6 +39,7 @@ export function createApp() {
   app.use('/api', rolesRouter);
   app.use('/api', auditRouter);
   app.use('/api', policiesRouter);
+  app.use('/api', positionsRouter);
   app.use('/api', findingsRouter);
 
   app.use(errorHandler);
