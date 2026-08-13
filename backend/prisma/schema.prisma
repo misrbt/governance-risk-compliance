@@ -44,6 +44,14 @@ enum ReviewVerdict {
   NOT_ACCEPTABLE
 }
 
+enum FindingTargetType {
+  DEPARTMENT
+  BRANCH
+  POSITION
+  USER
+  ORGANIZATION
+}
+
 enum NotificationType {
   FINDING_DEADLINE_SET
 }
@@ -148,6 +156,7 @@ model User {
   findingsAsPersonnel       Finding[]         @relation("FindingPersonnel")
   findingsAsAssignedOfficer Finding[]         @relation("FindingAssignedOfficer")
   findingsCreated           Finding[]         @relation("FindingCreatedBy")
+  findingAssignments        FindingAssignee[]
   findingResponses          FindingResponse[]
   findingReviews            FindingReview[]
   notifications             Notification[]
@@ -244,7 +253,7 @@ model PolicyAcknowledgement {
 model Finding {
   id                Int               @id @default(autoincrement())
   code              String            @unique
-  branchId          Int
+  branchId          Int?
   personnelId       Int
   description       String            @db.Text
   recommendation    String            @db.Text
@@ -253,15 +262,19 @@ model Finding {
   ownerTeam         FindingOwnerTeam
   assignedOfficerId Int
   status            FindingStatus     @default(PENDING)
+  targetType        FindingTargetType?
+  targetRefId       Int?
+  targetLabel       String?
   createdById       Int
   createdAt         DateTime          @default(now())
   updatedAt         DateTime          @updatedAt
 
-  branch          Branch          @relation(fields: [branchId], references: [id])
-  personnel       User            @relation("FindingPersonnel", fields: [personnelId], references: [id])
+  branch          Branch?           @relation(fields: [branchId], references: [id])
+  personnel       User              @relation("FindingPersonnel", fields: [personnelId], references: [id])
   policy          Policy?         @relation(fields: [policyId], references: [id])
-  assignedOfficer User            @relation("FindingAssignedOfficer", fields: [assignedOfficerId], references: [id])
-  createdBy       User            @relation("FindingCreatedBy", fields: [createdById], references: [id])
+  assignedOfficer User              @relation("FindingAssignedOfficer", fields: [assignedOfficerId], references: [id])
+  createdBy       User              @relation("FindingCreatedBy", fields: [createdById], references: [id])
+  assignees       FindingAssignee[]
   responses       FindingResponse[]
   reviews         FindingReview[]
 
@@ -272,20 +285,40 @@ model Finding {
   @@map("findings")
 }
 
+model FindingAssignee {
+  id        Int           @id @default(autoincrement())
+  findingId Int
+  userId    Int
+  status    FindingStatus @default(PENDING)
+  createdAt DateTime      @default(now())
+
+  finding   Finding           @relation(fields: [findingId], references: [id], onDelete: Cascade)
+  user      User              @relation(fields: [userId], references: [id])
+  responses FindingResponse[]
+
+  @@unique([findingId, userId])
+  @@index([findingId])
+  @@index([userId])
+  @@map("finding_assignees")
+}
+
 model FindingResponse {
   id                   Int                       @id @default(autoincrement())
   findingId            Int
+  assigneeId           Int?
   submittedById        Int
   note                 String   @db.Text
   targetComplianceDate DateTime?
   createdAt            DateTime @default(now())
 
   finding     Finding                     @relation(fields: [findingId], references: [id], onDelete: Cascade)
+  assignee    FindingAssignee?            @relation(fields: [assigneeId], references: [id], onDelete: Cascade)
   submittedBy User                        @relation(fields: [submittedById], references: [id])
   attachments FindingResponseAttachment[]
   review      FindingReview?
 
   @@index([findingId])
+  @@index([assigneeId])
   @@map("finding_responses")
 }
 
