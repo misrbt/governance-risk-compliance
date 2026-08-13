@@ -279,7 +279,44 @@ export function PolicyDetail() {
             </Box>
           </Box>
 
-          <Typography sx={{ whiteSpace: 'pre-wrap' }}>{policy.description}</Typography>
+          {policy.descriptionImageUrl ? (
+            <Box
+              component="img"
+              src={`${import.meta.env.VITE_API_URL}/api/policies/${policy.id}/description-image`}
+              alt="Policy description"
+              sx={{
+                display: 'block',
+                maxWidth: '100%',
+                maxHeight: 480,
+                borderRadius: 2,
+                border: '1px solid',
+                borderColor: 'divider',
+              }}
+            />
+          ) : (
+            <Typography sx={{ whiteSpace: 'pre-wrap' }}>{policy.description}</Typography>
+          )}
+
+          <Box sx={{ display: 'flex', gap: 3, flexWrap: 'wrap', mt: 2 }}>
+            <Box>
+              <Typography component="span" sx={{ fontWeight: 700 }}>
+                Ref:{' '}
+              </Typography>
+              {policy.memoNumber ?? '—'}
+            </Box>
+            <Box>
+              <Typography component="span" sx={{ fontWeight: 700 }}>
+                Memo date:{' '}
+              </Typography>
+              {policy.memoDate ? new Date(policy.memoDate).toLocaleDateString() : '—'}
+            </Box>
+            <Box>
+              <Typography component="span" sx={{ fontWeight: 700 }}>
+                Publish date:{' '}
+              </Typography>
+              {policy.publishDate ? new Date(policy.publishDate).toLocaleDateString() : '—'}
+            </Box>
+          </Box>
 
           <Box sx={{ mt: 2 }}>
             <Typography component="span" sx={{ fontWeight: 700 }}>
