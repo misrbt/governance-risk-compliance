@@ -1,4 +1,4 @@
-import { useEffect, useState, type ChangeEvent, type FormEvent } from 'react'
+import { useEffect, useRef, useState, type ChangeEvent, type FormEvent } from 'react'
 import {
   Alert,
   Avatar,
@@ -8,6 +8,7 @@ import {
   CardContent,
   Chip,
   FormControlLabel,
+  IconButton,
   Radio,
   RadioGroup,
   TextField,
@@ -15,10 +16,10 @@ import {
 } from '@mui/material'
 import AccessTimeOutlinedIcon from '@mui/icons-material/AccessTimeOutlined'
 import AttachFileOutlinedIcon from '@mui/icons-material/AttachFileOutlined'
+import CloseOutlinedIcon from '@mui/icons-material/CloseOutlined'
 import FactCheckOutlinedIcon from '@mui/icons-material/FactCheckOutlined'
 import ForumOutlinedIcon from '@mui/icons-material/ForumOutlined'
 import GavelOutlinedIcon from '@mui/icons-material/GavelOutlined'
-import ImageOutlinedIcon from '@mui/icons-material/ImageOutlined'
 import InsertDriveFileOutlinedIcon from '@mui/icons-material/InsertDriveFileOutlined'
 import PictureAsPdfOutlinedIcon from '@mui/icons-material/PictureAsPdfOutlined'
 import { useNavigate, useParams } from 'react-router-dom'
@@ -27,7 +28,7 @@ import { api } from '../../lib/api'
 import { getApiErrorMessage } from '../../lib/getApiErrorMessage'
 import { useAuth } from '../../lib/auth-context'
 import { useToast } from '../../lib/ToastContext'
-import type { Finding, FindingOwnerTeam, FindingResponseAttachment, ResponseComplianceStatus, ReviewVerdict } from './types'
+import type { Finding, FindingOwnerTeam, FindingResponseAttachment, ReviewVerdict } from './types'
 
 const CHIP_STYLE: Record<string, { bgcolor: string; color: string }> = {
   PENDING: { bgcolor: '#fff4e0', color: '#a15c00' },
@@ -77,7 +78,17 @@ function getDeadlineUrgency(deadline: string): { tone: UrgencyTone; label: strin
   return { tone: 'safe', label: `${daysLeft} days left` }
 }
 
-function DeadlineBadge({ deadline }: { deadline: string }) {
+function DeadlineBadge({ deadline }: { deadline: string | null }) {
+  if (deadline === null) {
+    return (
+      <Chip
+        icon={<AccessTimeOutlinedIcon sx={{ fontSize: '15px !important' }} />}
+        label="No deadline set"
+        size="small"
+        sx={{ fontWeight: 700, bgcolor: '#eef0f4', color: '#6b7280' }}
+      />
+    )
+  }
   const { tone, label } = getDeadlineUrgency(deadline)
   return (
     <Chip
@@ -114,8 +125,8 @@ interface ConversationBubbleProps {
   align: 'left' | 'right'
   name: string
   timestamp: string
-  statusLabel: string
-  statusStyle: { bgcolor: string; color: string }
+  statusLabel?: string
+  statusStyle?: { bgcolor: string; color: string }
   note: string
   metaLine?: string
   attachments?: FindingResponseAttachment[]
@@ -173,7 +184,9 @@ function ConversationBubble({
             p: 1.5,
           }}
         >
-          <Chip label={statusLabel} size="small" sx={{ fontWeight: 700, mb: 0.75, ...statusStyle }} />
+          {statusLabel && statusStyle && (
+            <Chip label={statusLabel} size="small" sx={{ fontWeight: 700, mb: 0.75, ...statusStyle }} />
+          )}
           <Typography variant="body2" sx={{ whiteSpace: 'pre-wrap' }}>
             {note}
           </Typography>
@@ -271,12 +284,18 @@ export function FindingDetail() {
   const [busy, setBusy] = useState(false)
 
   const [editing, setEditing] = useState(false)
-  const [editForm, setEditForm] = useState({ description: '', recommendation: '', deadline: '' })
+  const [editForm, setEditForm] = useState({ description: '', recommendation: '' })
+  const editingRef = useRef(editing)
+  editingRef.current = editing
+
+  const [deadlineEditing, setDeadlineEditing] = useState(false)
+  const [deadlineDraft, setDeadlineDraft] = useState('')
+
+  const [selectedAssigneeId, setSelectedAssigneeId] = useState<number | null>(null)
 
   const [replyNote, setReplyNote] = useState('')
-  const [replyTargetDate, setReplyTargetDate] = useState('')
-  const [replyStatus, setReplyStatus] = useState<ResponseComplianceStatus>('PENDING')
   const [replyFiles, setReplyFiles] = useState<File[]>([])
+  const [replyPreviewUrls, setReplyPreviewUrls] = useState<Map<File, string>>(new Map())
 
   const [reviewVerdict, setReviewVerdict] = useState<ReviewVerdict>('VERIFIED_COMPLIANCE')
   const [reviewNote, setReviewNote] = useState('')
@@ -284,11 +303,12 @@ export function FindingDetail() {
   async function load(): Promise<void> {
     const { data } = await api.get<Finding>(`/api/findings/${id}`)
     setFinding(data)
-    setEditForm({
-      description: data.description,
-      recommendation: data.recommendation,
-      deadline: data.deadline.slice(0, 10),
-    })
+    if (!editingRef.current) {
+      setEditForm({
+        description: data.description,
+        recommendation: data.recommendation,
+      })
+    }
   }
 
   function handleFilesSelected(e: ChangeEvent<HTMLInputElement>): void {
@@ -310,9 +330,43 @@ export function FindingDetail() {
   }
 
   useEffect(() => {
+    setSelectedAssigneeId(null)
     void load()
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id])
+
+  // Poll for new replies/reviews so the conversation updates live, like a chat.
+  useEffect(() => {
+    const interval = setInterval(() => void load(), 5000)
+    return () => clearInterval(interval)
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [id])
+
+  // Keep local image-preview object URLs in sync with the selected files, revoking
+  // any that are no longer selected so we don't leak blob URLs.
+  useEffect(() => {
+    setReplyPreviewUrls((prev) => {
+      const next = new Map<File, string>()
+      for (const file of replyFiles) {
+        if (prev.has(file)) {
+          next.set(file, prev.get(file) as string)
+        } else if (file.type.startsWith('image/')) {
+          next.set(file, URL.createObjectURL(file))
+        }
+      }
+      for (const [file, url] of prev) {
+        if (!next.has(file)) URL.revokeObjectURL(url)
+      }
+      return next
+    })
+  }, [replyFiles])
+
+  useEffect(() => {
+    return () => {
+      for (const url of replyPreviewUrls.values()) URL.revokeObjectURL(url)
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
 
   if (!finding || !user) {
     return (
@@ -322,18 +376,34 @@ export function FindingDetail() {
     )
   }
 
-  const isAssignedOfficer = finding.assignedOfficer.id === user.id
-  const isPersonnel = finding.personnel.id === user.id
+  const userId = user.id
+  const isAssignedOfficer = finding.assignedOfficer.id === userId
   const isOwningTeamOfficer = user.role.name === OWNER_TEAM_ROLE_NAME[finding.ownerTeam]
 
+  const myAssignee = finding.assignees.find((a) => a.user.id === userId) ?? null
+  // Whether the backend sent the full roster (broad-visibility viewers, e.g. Admin or the
+  // owning-team officer) rather than just the caller's own row (regular targeted users always
+  // get exactly 1) — see getFinding's hasBroadVisibility check. Deliberately not role-based:
+  // a broad-visibility viewer who isn't literally the owning-team role (e.g. Admin) should
+  // still see the roster, even though only the owning-team role can submit a review (canReview,
+  // below, correctly stays role-gated to match the backend's submitReview authorization).
+  const showSwitcher = finding.assignees.length > 1
+  const activeAssignee = showSwitcher
+    ? (finding.assignees.find((a) => a.id === selectedAssigneeId) ?? finding.assignees[0])
+    : (myAssignee ?? finding.assignees[0])
+
   const canEdit = isAssignedOfficer && finding.status === 'PENDING' && permissions.includes('findings.edit_own')
-  const canReply = isPersonnel && finding.status === 'PENDING' && permissions.includes('findings.submit_response')
+  const canReply = myAssignee !== null && myAssignee.status === 'PENDING' && permissions.includes('findings.submit_response')
+
+  const activeLatestResponse = activeAssignee ? (activeAssignee.responses[activeAssignee.responses.length - 1] ?? null) : null
+
   const canReview =
     isOwningTeamOfficer &&
-    finding.status === 'COMPLIED' &&
+    activeAssignee !== null &&
+    (activeAssignee.status === 'PENDING' || activeAssignee.status === 'COMPLIED') &&
+    activeLatestResponse !== null &&
+    activeLatestResponse.review === null &&
     (permissions.includes('findings.verify') || permissions.includes('findings.reject'))
-
-  const latestResponse = finding.responses[finding.responses.length - 1] ?? null
 
   async function handleSaveEdit(e: FormEvent<HTMLFormElement>): Promise<void> {
     e.preventDefault()
@@ -358,12 +428,11 @@ export function FindingDetail() {
     try {
       await api.post(`/api/findings/${id}/responses`, {
         note: replyNote,
-        targetComplianceDate: replyTargetDate,
-        complianceStatus: replyStatus,
       })
       if (replyFiles.length > 0) {
         const { data: refreshed } = await api.get<Finding>(`/api/findings/${id}`)
-        const newResponseId = refreshed.responses[refreshed.responses.length - 1]?.id
+        const myRefreshedAssignee = refreshed.assignees.find((a) => a.user.id === userId)
+        const newResponseId = myRefreshedAssignee?.responses[myRefreshedAssignee.responses.length - 1]?.id
         if (newResponseId) {
           for (const file of replyFiles) {
             const uploadForm = new FormData()
@@ -374,8 +443,6 @@ export function FindingDetail() {
       }
       showSuccess('Reply submitted successfully')
       setReplyNote('')
-      setReplyTargetDate('')
-      setReplyStatus('PENDING')
       setReplyFiles([])
       await load()
     } catch (err: unknown) {
@@ -387,10 +454,15 @@ export function FindingDetail() {
 
   async function handleSubmitReview(e: FormEvent<HTMLFormElement>): Promise<void> {
     e.preventDefault()
+    if (!activeAssignee) return
     setBusy(true)
     setError(null)
     try {
-      await api.post(`/api/findings/${id}/reviews`, { verdict: reviewVerdict, note: reviewNote })
+      await api.post(`/api/findings/${id}/reviews`, {
+        assigneeId: activeAssignee.id,
+        verdict: reviewVerdict,
+        note: reviewNote,
+      })
       showSuccess('Review submitted successfully')
       setReviewNote('')
       await load()
@@ -407,12 +479,13 @@ export function FindingDetail() {
 
   const teamMeta = OWNER_TEAM_ICON[finding.ownerTeam]
   const TeamIcon = teamMeta.Icon
+  const verifiedCount = finding.assignees.filter((a) => a.status === 'VERIFIED_COMPLIANCE').length
 
   return (
     <div>
       <PageHeader
         title={finding.code}
-        subtitle={`${finding.branch.branchName} · ${finding.personnel.fullName}`}
+        subtitle={`${finding.branch ? finding.branch.branchName + ' · ' : ''}${finding.target.label}`}
         action={
           <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 1 }}>
             <DeadlineBadge deadline={finding.deadline} />
@@ -452,6 +525,11 @@ export function FindingDetail() {
           sx={{ fontWeight: 700, ...CHIP_STYLE[finding.status] }}
         />
         <Chip label={finding.ownerTeam} size="small" sx={{ fontWeight: 700, ...CHIP_STYLE[finding.ownerTeam] }} />
+        {finding.assignees.length > 1 && (
+          <Typography variant="body2" color="text.secondary">
+            {verifiedCount}/{finding.assignees.length} verified
+          </Typography>
+        )}
         {finding.policy && (
           <Chip label={finding.policy.title} size="small" sx={{ fontWeight: 700, ...CHIP_STYLE.POLICY_TAG }} />
         )}
@@ -516,37 +594,79 @@ export function FindingDetail() {
                 <Typography component="span" sx={fieldLabelSx}>
                   Deadline
                 </Typography>
-                <Typography color="text.secondary">{new Date(finding.deadline).toLocaleDateString()}</Typography>
+                <Typography color="text.secondary">
+                  {finding.deadline ? new Date(finding.deadline).toLocaleDateString() : 'Not set yet'}
+                </Typography>
               </Box>
             </Box>
           )}
         </CardContent>
       </Card>
 
+      {showSwitcher && (
+        <Card elevation={0} sx={cardSx}>
+          <CardContent>
+            <Typography variant="h6" sx={{ mb: 2 }}>
+              Targeted People ({finding.assignees.length})
+            </Typography>
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 0.5 }}>
+              {finding.assignees.map((assignee) => (
+                <Box
+                  key={assignee.id}
+                  onClick={() => setSelectedAssigneeId(assignee.id)}
+                  sx={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    justifyContent: 'space-between',
+                    px: 1.5,
+                    py: 1,
+                    borderRadius: 1.5,
+                    cursor: 'pointer',
+                    bgcolor: activeAssignee?.id === assignee.id ? '#f1f3f8' : 'transparent',
+                    '&:hover': { bgcolor: '#f7f8fb' },
+                  }}
+                >
+                  <Typography sx={{ fontWeight: activeAssignee?.id === assignee.id ? 700 : 500 }}>
+                    {assignee.user.fullName}
+                  </Typography>
+                  <Chip
+                    label={assignee.status.replace('_', ' ')}
+                    size="small"
+                    sx={{ fontWeight: 700, ...CHIP_STYLE[assignee.status] }}
+                  />
+                </Box>
+              ))}
+            </Box>
+          </CardContent>
+        </Card>
+      )}
+
       <Card elevation={0} sx={cardSx}>
         <CardContent>
           <Typography variant="h6" sx={{ mb: 2 }}>
-            Timeline
+            Timeline{showSwitcher && activeAssignee ? ` — ${activeAssignee.user.fullName}` : ''}
           </Typography>
-          {finding.responses.length === 0 ? (
+          {!activeAssignee || activeAssignee.responses.length === 0 ? (
             <Box sx={{ textAlign: 'center', py: 4 }}>
               <ForumOutlinedIcon sx={{ fontSize: 28, color: 'text.disabled', mb: 1 }} />
               <Typography variant="body2" color="text.secondary">
-                No replies yet — waiting on {finding.personnel.fullName}
+                No replies yet — waiting on {activeAssignee ? activeAssignee.user.fullName : 'the targeted people'}
               </Typography>
             </Box>
           ) : (
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-              {finding.responses.map((response) => (
+              {activeAssignee.responses.map((response) => (
                 <Box key={response.id} sx={{ display: 'flex', flexDirection: 'column', gap: 1.5 }}>
                   <ConversationBubble
                     align="left"
                     name={response.submittedBy.fullName}
                     timestamp={response.createdAt}
-                    statusLabel={response.complianceStatus}
-                    statusStyle={CHIP_STYLE[response.complianceStatus]}
                     note={response.note}
-                    metaLine={`Target compliance date: ${new Date(response.targetComplianceDate).toLocaleDateString()}`}
+                    metaLine={
+                      response.targetComplianceDate
+                        ? `Target date: ${new Date(response.targetComplianceDate).toLocaleDateString()}`
+                        : undefined
+                    }
                     attachments={response.attachments}
                     attachmentUrl={(attachmentId) => downloadUrl(response.id, attachmentId)}
                   />
@@ -592,31 +712,9 @@ export function FindingDetail() {
                 onChange={(e) => setReplyNote(e.target.value)}
                 required
               />
-              <TextField
-                fullWidth
-                sx={{ mb: 2 }}
-                type="date"
-                label="Target Compliance Date"
-                value={replyTargetDate}
-                onChange={(e) => setReplyTargetDate(e.target.value)}
-                required
-                slotProps={{ inputLabel: { shrink: true } }}
-              />
-              <Typography variant="body2" sx={{ fontWeight: 600 }}>
-                Status
-              </Typography>
-              <RadioGroup
-                row
-                sx={{ mb: 2 }}
-                value={replyStatus}
-                onChange={(e) => setReplyStatus(e.target.value as ResponseComplianceStatus)}
-              >
-                <FormControlLabel value="PENDING" control={<Radio />} label="Pending (still working)" />
-                <FormControlLabel value="COMPLIED" control={<Radio />} label="Complied" />
-              </RadioGroup>
               <Box sx={{ mb: 2 }}>
                 <Typography variant="body2" sx={{ mb: 0.75 }}>
-                  Proof of compliance (optional — images or PDF, multiple allowed)
+                  Supporting evidence (optional — images or PDF, multiple allowed)
                 </Typography>
                 <Box sx={{ border: '1px dashed', borderColor: 'divider', borderRadius: 2, p: 1.5 }}>
                   <Button component="label" size="small" variant="outlined" startIcon={<AttachFileOutlinedIcon />}>
@@ -630,22 +728,82 @@ export function FindingDetail() {
                     />
                   </Button>
                   {replyFiles.length > 0 && (
-                    <Box sx={{ display: 'flex', gap: 0.75, flexWrap: 'wrap', mt: 1.25 }}>
-                      {replyFiles.map((file, index) => (
-                        <Chip
-                          key={`${file.name}-${file.size}`}
-                          size="small"
-                          onDelete={() => removeReplyFile(index)}
-                          icon={
-                            file.type === 'application/pdf' ? (
-                              <PictureAsPdfOutlinedIcon sx={{ fontSize: '14px !important' }} />
+                    <Box
+                      sx={{
+                        display: 'grid',
+                        gridTemplateColumns: 'repeat(auto-fill, minmax(96px, 1fr))',
+                        gap: 1,
+                        mt: 1.25,
+                      }}
+                    >
+                      {replyFiles.map((file, index) => {
+                        const previewUrl = replyPreviewUrls.get(file)
+                        return (
+                          <Box key={`${file.name}-${file.size}`} sx={{ position: 'relative' }}>
+                            {previewUrl ? (
+                              <Box
+                                component="img"
+                                src={previewUrl}
+                                alt={file.name}
+                                sx={{
+                                  width: '100%',
+                                  height: 72,
+                                  objectFit: 'cover',
+                                  display: 'block',
+                                  borderRadius: 1.5,
+                                  border: '1px solid',
+                                  borderColor: 'divider',
+                                }}
+                              />
                             ) : (
-                              <ImageOutlinedIcon sx={{ fontSize: '14px !important' }} />
-                            )
-                          }
-                          label={file.name}
-                        />
-                      ))}
+                              <Box
+                                sx={{
+                                  height: 72,
+                                  display: 'flex',
+                                  flexDirection: 'column',
+                                  alignItems: 'center',
+                                  justifyContent: 'center',
+                                  gap: 0.5,
+                                  bgcolor: '#fff',
+                                  border: '1px solid',
+                                  borderColor: 'divider',
+                                  borderRadius: 1.5,
+                                  px: 0.5,
+                                }}
+                              >
+                                <PictureAsPdfOutlinedIcon fontSize="small" sx={{ color: '#c62828' }} />
+                                <Typography
+                                  variant="caption"
+                                  sx={{
+                                    maxWidth: '100%',
+                                    overflow: 'hidden',
+                                    textOverflow: 'ellipsis',
+                                    whiteSpace: 'nowrap',
+                                  }}
+                                >
+                                  {file.name}
+                                </Typography>
+                              </Box>
+                            )}
+                            <IconButton
+                              size="small"
+                              onClick={() => removeReplyFile(index)}
+                              sx={{
+                                position: 'absolute',
+                                top: -8,
+                                right: -8,
+                                width: 20,
+                                height: 20,
+                                bgcolor: 'background.paper',
+                                boxShadow: '0 1px 3px rgba(11, 31, 58, 0.3)',
+                                '&:hover': { bgcolor: 'background.paper' },
+                              }}
+                            >
+                              <CloseOutlinedIcon sx={{ fontSize: 14 }} />
+                            </IconButton>
+                          </Box>
+                        )
+                      })}
                     </Box>
                   )}
                 </Box>
@@ -658,11 +816,11 @@ export function FindingDetail() {
         </Card>
       )}
 
-      {canReview && latestResponse && (
+      {canReview && activeAssignee && (
         <Card elevation={0} sx={cardSx}>
           <CardContent>
             <Typography variant="h6" sx={{ mb: 2 }}>
-              Review Reply
+              Review Reply{showSwitcher ? ` — ${activeAssignee.user.fullName}` : ''}
             </Typography>
             <Box component="form" onSubmit={(e) => void handleSubmitReview(e)}>
               <Typography variant="body2" sx={{ fontWeight: 600 }}>
