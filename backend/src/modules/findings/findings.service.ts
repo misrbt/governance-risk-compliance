@@ -1,15 +1,18 @@
 import fs from 'node:fs';
 import path from 'node:path';
-import type { FindingOwnerTeam } from '@prisma/client';
+import type { FindingOwnerTeam, FindingTargetType, Prisma } from '@prisma/client';
 import { prisma } from '../../db/prisma.js';
 import { logAction } from '../audit/audit.service.js';
+import { notifyUsers } from '../notifications/notifications.service.js';
 import { FINDING_UPLOAD_ROOT } from '../../middleware/upload.js';
 import type {
   CreateFindingInput,
   UpdateFindingInput,
+  SetFindingDeadlineInput,
   SubmitResponseInput,
   SubmitReviewInput,
   ListFindingsQuery,
+  FindingTarget,
 } from './findings.schema.js';
 
 export class FindingServiceError extends Error {
@@ -54,45 +57,84 @@ async function getActorContext(actorId: number): Promise<ActorContext> {
 function scopeWhereForActor(actor: ActorContext) {
   if (actor.permissionKeys.includes('findings.view.compliance')) return {};
   if (actor.permissionKeys.includes('findings.view.audit')) return { ownerTeam: 'AUDIT' as const };
-  return { personnelId: actor.id };
+  return { assignees: { some: { userId: actor.id } } };
+}
+
+function hasBroadVisibility(finding: { ownerTeam: FindingOwnerTeam }, actor: ActorContext): boolean {
+  if (actor.permissionKeys.includes('findings.view.compliance')) return true;
+  if (actor.permissionKeys.includes('findings.view.audit') && finding.ownerTeam === 'AUDIT') return true;
+  return false;
 }
 
 function assertInScope(
-  finding: { ownerTeam: FindingOwnerTeam; personnelId: number },
+  finding: { ownerTeam: FindingOwnerTeam; assignees: { user: { id: number } }[] },
   actor: ActorContext
 ): void {
-  if (actor.permissionKeys.includes('findings.view.compliance')) return;
-  if (actor.permissionKeys.includes('findings.view.audit')) {
-    if (finding.ownerTeam === 'AUDIT') return;
-    throw new FindingServiceError('Finding not found', 404);
-  }
-  if (finding.personnelId === actor.id) return;
+  if (hasBroadVisibility(finding, actor)) return;
+  if (finding.assignees.some((a) => a.user.id === actor.id)) return;
   throw new FindingServiceError('Finding not found', 404);
 }
 
-const findingSelect = {
+function toTargetDto(finding: { targetType: FindingTargetType; targetRefId: number | null; targetLabel: string }) {
+  return { type: finding.targetType, refId: finding.targetRefId, label: finding.targetLabel };
+}
+
+const ELIGIBLE_TARGET_USER_WHERE = { status: 'ACTIVE' as const, role: { name: 'Users' } };
+
+async function resolveTargetUsers(target: FindingTarget): Promise<{ userIds: number[]; label: string }> {
+  if (target.type === 'USER') {
+    if (target.refId === undefined) {
+      throw new FindingServiceError('A specific person must be selected for this target type', 400);
+    }
+    const user = await prisma.user.findFirst({ where: { ...ELIGIBLE_TARGET_USER_WHERE, id: target.refId } });
+    if (!user) throw new FindingServiceError('Selected person is not an eligible target', 400);
+    return { userIds: [user.id], label: user.fullName };
+  }
+
+  if (target.type === 'DEPARTMENT') {
+    if (target.refId === undefined) throw new FindingServiceError('A department must be selected', 400);
+    const department = await prisma.department.findUniqueOrThrow({ where: { id: target.refId } });
+    const users = await prisma.user.findMany({ where: { ...ELIGIBLE_TARGET_USER_WHERE, departmentId: target.refId } });
+    return { userIds: users.map((u) => u.id), label: department.name };
+  }
+
+  if (target.type === 'BRANCH') {
+    if (target.refId === undefined) throw new FindingServiceError('A branch must be selected', 400);
+    const branch = await prisma.branch.findUniqueOrThrow({ where: { id: target.refId } });
+    const users = await prisma.user.findMany({ where: { ...ELIGIBLE_TARGET_USER_WHERE, branchId: target.refId } });
+    return { userIds: users.map((u) => u.id), label: branch.branchName };
+  }
+
+  if (target.type === 'POSITION') {
+    if (target.refId === undefined) throw new FindingServiceError('A position must be selected', 400);
+    const position = await prisma.position.findUniqueOrThrow({ where: { id: target.refId } });
+    const users = await prisma.user.findMany({ where: { ...ELIGIBLE_TARGET_USER_WHERE, positionId: target.refId } });
+    return { userIds: users.map((u) => u.id), label: position.name };
+  }
+
+  const users = await prisma.user.findMany({ where: ELIGIBLE_TARGET_USER_WHERE });
+  return { userIds: users.map((u) => u.id), label: 'Entire Organization' };
+}
+
+async function recomputeFindingStatus(tx: Prisma.TransactionClient, findingId: number): Promise<void> {
+  const assignees = await tx.findingAssignee.findMany({ where: { findingId }, select: { status: true } });
+  const allVerified = assignees.every((a) => a.status === 'VERIFIED_COMPLIANCE');
+  await tx.finding.update({
+    where: { id: findingId },
+    data: { status: allVerified ? 'VERIFIED_COMPLIANCE' : 'PENDING' },
+  });
+}
+
+const findingAssigneeSelect = {
   id: true,
-  code: true,
-  description: true,
-  recommendation: true,
-  deadline: true,
-  ownerTeam: true,
   status: true,
-  createdAt: true,
-  updatedAt: true,
-  branch: { select: { id: true, branchName: true } },
-  personnelId: true,
-  personnel: { select: { id: true, fullName: true } },
-  policy: { select: { id: true, title: true } },
-  assignedOfficer: { select: { id: true, fullName: true } },
-  createdBy: { select: { id: true, fullName: true } },
+  user: { select: { id: true, fullName: true } },
   responses: {
     orderBy: { createdAt: 'asc' as const },
     select: {
       id: true,
       note: true,
       targetComplianceDate: true,
-      complianceStatus: true,
       createdAt: true,
       submittedBy: { select: { id: true, fullName: true } },
       attachments: {
@@ -111,6 +153,26 @@ const findingSelect = {
   },
 } as const;
 
+const findingSelect = {
+  id: true,
+  code: true,
+  description: true,
+  recommendation: true,
+  deadline: true,
+  ownerTeam: true,
+  status: true,
+  targetType: true,
+  targetRefId: true,
+  targetLabel: true,
+  createdAt: true,
+  updatedAt: true,
+  branch: { select: { id: true, branchName: true } },
+  policy: { select: { id: true, title: true } },
+  assignedOfficer: { select: { id: true, fullName: true } },
+  createdBy: { select: { id: true, fullName: true } },
+  assignees: { orderBy: { createdAt: 'asc' as const }, select: findingAssigneeSelect },
+} as const;
+
 const findingListSelect = {
   id: true,
   code: true,
@@ -119,14 +181,16 @@ const findingListSelect = {
   deadline: true,
   ownerTeam: true,
   status: true,
+  targetType: true,
+  targetRefId: true,
+  targetLabel: true,
   createdAt: true,
   updatedAt: true,
   branch: { select: { id: true, branchName: true } },
-  personnelId: true,
-  personnel: { select: { id: true, fullName: true } },
   policy: { select: { id: true, title: true } },
   assignedOfficer: { select: { id: true, fullName: true } },
   createdBy: { select: { id: true, fullName: true } },
+  assignees: { select: { status: true } },
 } as const;
 
 async function nextFindingCode(): Promise<string> {
@@ -138,18 +202,32 @@ async function nextFindingCode(): Promise<string> {
 
 export async function listFindings(actorId: number, query: ListFindingsQuery) {
   const actor = await getActorContext(actorId);
-  return prisma.finding.findMany({
+  const findings = await prisma.finding.findMany({
     where: { ...scopeWhereForActor(actor), branchId: query.branchId, status: query.status },
     select: findingListSelect,
     orderBy: { createdAt: 'desc' },
   });
+  return findings.map(({ targetType, targetRefId, targetLabel, assignees, ...rest }) => ({
+    ...rest,
+    target: toTargetDto({ targetType, targetRefId, targetLabel }),
+    assigneeSummary: {
+      total: assignees.length,
+      verified: assignees.filter((a) => a.status === 'VERIFIED_COMPLIANCE').length,
+    },
+  }));
 }
 
 export async function getFinding(id: number, actorId: number) {
   const actor = await getActorContext(actorId);
   const finding = await prisma.finding.findUniqueOrThrow({ where: { id }, select: findingSelect });
   assertInScope(finding, actor);
-  return finding;
+
+  const { targetType, targetRefId, targetLabel, assignees, ...rest } = finding;
+  const visibleAssignees = hasBroadVisibility(finding, actor)
+    ? assignees
+    : assignees.filter((a) => a.user.id === actor.id);
+
+  return { ...rest, target: toTargetDto({ targetType, targetRefId, targetLabel }), assignees: visibleAssignees };
 }
 
 export async function createFinding(input: CreateFindingInput, actorId: number, ipAddress: string | null) {
@@ -164,20 +242,43 @@ export async function createFinding(input: CreateFindingInput, actorId: number, 
     );
   }
 
+  const { userIds, label } = await resolveTargetUsers(input.target);
+  if (userIds.length === 0) {
+    throw new FindingServiceError('No eligible people were found for this target', 400);
+  }
+
+  let branchId = input.branchId ?? null;
+  if (input.target.type === 'BRANCH') {
+    branchId = input.target.refId ?? null;
+  } else if (input.target.type === 'USER' && branchId === null) {
+    const targetUser = await prisma.user.findUniqueOrThrow({
+      where: { id: userIds[0] },
+      select: { branchId: true },
+    });
+    branchId = targetUser.branchId;
+  }
+
   const code = await nextFindingCode();
-  const finding = await prisma.finding.create({
-    data: {
-      code,
-      branchId: input.branchId,
-      personnelId: input.personnelId,
-      description: input.description,
-      recommendation: input.recommendation,
-      deadline: input.deadline,
-      policyId: input.policyId ?? null,
-      ownerTeam: input.ownerTeam,
-      assignedOfficerId: input.assignedOfficerId,
-      createdById: actorId,
-    },
+  const finding = await prisma.$transaction(async (tx) => {
+    const created = await tx.finding.create({
+      data: {
+        code,
+        branchId,
+        description: input.description,
+        recommendation: input.recommendation,
+        policyId: input.policyId ?? null,
+        ownerTeam: input.ownerTeam,
+        assignedOfficerId: input.assignedOfficerId,
+        createdById: actorId,
+        targetType: input.target.type,
+        targetRefId: input.target.refId ?? null,
+        targetLabel: label,
+      },
+    });
+    await tx.findingAssignee.createMany({
+      data: userIds.map((userId) => ({ findingId: created.id, userId })),
+    });
+    return created;
   });
 
   await logAction({
@@ -185,12 +286,18 @@ export async function createFinding(input: CreateFindingInput, actorId: number, 
     module: 'findings',
     action: 'CREATE',
     recordId: String(finding.id),
-    description: `Created finding ${finding.code}`,
+    description: `Created finding ${finding.code} targeting ${label} (${userIds.length} ${userIds.length === 1 ? 'person' : 'people'})`,
     newValue: finding,
     ipAddress,
   });
 
-  return prisma.finding.findUniqueOrThrow({ where: { id: finding.id }, select: findingSelect });
+  // Deliberately bypasses assertInScope (unlike getFinding): the creator must always
+  // see the finding they just made in full, even if their own role's broad-visibility
+  // rule wouldn't otherwise cover this finding's ownerTeam (e.g. an Audit-role actor,
+  // who holds `findings.create`, creating a Compliance-owned finding for someone else).
+  const created = await prisma.finding.findUniqueOrThrow({ where: { id: finding.id }, select: findingSelect });
+  const { targetType, targetRefId, targetLabel, assignees, ...rest } = created;
+  return { ...rest, target: toTargetDto({ targetType, targetRefId, targetLabel }), assignees };
 }
 
 export async function updateFinding(
@@ -212,7 +319,6 @@ export async function updateFinding(
     data: {
       description: input.description,
       recommendation: input.recommendation,
-      deadline: input.deadline,
       policyId: input.policyId,
     },
   });
@@ -231,6 +337,46 @@ export async function updateFinding(
   return getFinding(id, actorId);
 }
 
+export async function setFindingDeadline(
+  id: number,
+  input: SetFindingDeadlineInput,
+  actorId: number,
+  ipAddress: string | null
+) {
+  const existing = await prisma.finding.findUniqueOrThrow({ where: { id } });
+  const assignee = await prisma.findingAssignee.findUnique({
+    where: { findingId_userId: { findingId: id, userId: actorId } },
+  });
+  if (!assignee) {
+    throw new FindingServiceError('Only a targeted recipient can set the deadline', 403);
+  }
+  if (assignee.status !== 'PENDING') {
+    throw new FindingServiceError('Deadline can only be set while your status is PENDING', 409);
+  }
+
+  const finding = await prisma.finding.update({ where: { id }, data: { deadline: input.deadline } });
+
+  await logAction({
+    userId: actorId,
+    module: 'findings',
+    action: 'DEADLINE_SET',
+    recordId: String(id),
+    description: `Set deadline for finding ${finding.code} to ${finding.deadline?.toISOString() ?? ''}`,
+    oldValue: existing,
+    newValue: finding,
+    ipAddress,
+  });
+
+  await notifyUsers({
+    userIds: [finding.assignedOfficerId].filter((userId) => userId !== actorId),
+    type: 'FINDING_DEADLINE_SET',
+    message: `Deadline for finding ${finding.code} was set to ${finding.deadline?.toLocaleDateString()}`,
+    link: `/findings/${finding.id}`,
+  });
+
+  return getFinding(id, actorId);
+}
+
 export async function submitResponse(
   findingId: number,
   input: SubmitResponseInput,
@@ -238,26 +384,27 @@ export async function submitResponse(
   ipAddress: string | null
 ) {
   const finding = await prisma.finding.findUniqueOrThrow({ where: { id: findingId } });
-  if (finding.personnelId !== actorId) {
-    throw new FindingServiceError('Only the concerned personnel can reply to this finding', 403);
+  const assignee = await prisma.findingAssignee.findUnique({
+    where: { findingId_userId: { findingId, userId: actorId } },
+  });
+  if (!assignee) {
+    throw new FindingServiceError('You are not a targeted recipient of this finding', 403);
   }
-  if (finding.status !== 'PENDING') {
-    throw new FindingServiceError('A reply can only be submitted while status is PENDING', 409);
+  if (assignee.status !== 'PENDING') {
+    throw new FindingServiceError('A reply can only be submitted while your status is PENDING', 409);
   }
 
   const response = await prisma.$transaction(async (tx) => {
     const created = await tx.findingResponse.create({
       data: {
         findingId,
+        assigneeId: assignee.id,
         submittedById: actorId,
         note: input.note,
-        targetComplianceDate: input.targetComplianceDate,
-        complianceStatus: input.complianceStatus,
       },
     });
-    if (input.complianceStatus === 'COMPLIED') {
-      await tx.finding.update({ where: { id: findingId }, data: { status: 'COMPLIED' } });
-    }
+    await tx.findingAssignee.update({ where: { id: assignee.id }, data: { status: 'COMPLIED' } });
+    await recomputeFindingStatus(tx, findingId);
     return created;
   });
 
@@ -266,7 +413,7 @@ export async function submitResponse(
     module: 'findings',
     action: 'RESPONSE_SUBMIT',
     recordId: String(findingId),
-    description: `Submitted a ${input.complianceStatus} reply to finding ${finding.code}`,
+    description: `Submitted a reply to finding ${finding.code}`,
     newValue: response,
     ipAddress,
   });
@@ -353,14 +500,26 @@ export async function submitReview(
   if (actor.roleName !== OWNER_TEAM_ROLE_NAME[finding.ownerTeam]) {
     throw new FindingServiceError('Only an officer on the owning team can review this finding', 403);
   }
-  if (finding.status !== 'COMPLIED') {
-    throw new FindingServiceError('A finding can only be reviewed while status is COMPLIED', 409);
+
+  const assignee = await prisma.findingAssignee.findUnique({ where: { id: input.assigneeId } });
+  if (!assignee || assignee.findingId !== findingId) {
+    throw new FindingServiceError('That person is not a targeted recipient of this finding', 404);
+  }
+  if (assignee.status !== 'PENDING' && assignee.status !== 'COMPLIED') {
+    throw new FindingServiceError('This person can only be reviewed while awaiting a verdict', 409);
   }
 
-  const latestResponse = await prisma.findingResponse.findFirstOrThrow({
-    where: { findingId },
+  const latestResponse = await prisma.findingResponse.findFirst({
+    where: { assigneeId: assignee.id },
     orderBy: { createdAt: 'desc' },
+    include: { review: true },
   });
+  if (!latestResponse) {
+    throw new FindingServiceError('This person has no reply to review yet', 409);
+  }
+  if (latestResponse.review) {
+    throw new FindingServiceError('This reply has already been reviewed', 409);
+  }
 
   const review = await prisma.$transaction(async (tx) => {
     const created = await tx.findingReview.create({
@@ -372,10 +531,11 @@ export async function submitReview(
         note: input.note,
       },
     });
-    await tx.finding.update({
-      where: { id: findingId },
+    await tx.findingAssignee.update({
+      where: { id: assignee.id },
       data: { status: input.verdict === 'VERIFIED_COMPLIANCE' ? 'VERIFIED_COMPLIANCE' : 'PENDING' },
     });
+    await recomputeFindingStatus(tx, findingId);
     return created;
   });
 
@@ -384,7 +544,7 @@ export async function submitReview(
     module: 'findings',
     action: 'REVIEW',
     recordId: String(findingId),
-    description: `Reviewed finding ${finding.code} as ${input.verdict}`,
+    description: `Reviewed finding ${finding.code} for assignee ${assignee.id} as ${input.verdict}`,
     newValue: review,
     ipAddress,
   });
