@@ -19,6 +19,7 @@ import CloseOutlinedIcon from '@mui/icons-material/CloseOutlined'
 import { useNavigate } from 'react-router-dom'
 import { api } from '../../lib/api'
 import { getApiErrorMessage } from '../../lib/getApiErrorMessage'
+import { useAuth } from '../../lib/auth-context'
 import { useToast } from '../../lib/ToastContext'
 import type { Finding, FindingOwnerTeam, FindingTargetType, OfficerOption, PersonnelOption } from './types'
 
@@ -74,7 +75,16 @@ interface FindingCreateModalProps {
 
 export function FindingCreateModal({ open, onClose }: FindingCreateModalProps) {
   const navigate = useNavigate()
+  const { user } = useAuth()
   const { showSuccess } = useToast()
+
+  // An Audit/Compliance officer's own team assignment is fixed for internal-control
+  // reasons (see backend createFinding) — they can't raise a finding owned by the other
+  // team or hand it off to a colleague. Only Admin (or any other non-team-member role
+  // holding `findings.create`) gets the full Owner Team + Assigned Officer picker.
+  const lockedOwnerTeam: FindingOwnerTeam | null =
+    user?.role.name === 'Audit' ? 'AUDIT' : user?.role.name === 'Compliance' ? 'COMPLIANCE' : null
+  const isTeamOfficer = lockedOwnerTeam !== null
 
   const [branches, setBranches] = useState<BranchOption[]>([])
   const [departments, setDepartments] = useState<NamedOption[]>([])
@@ -88,7 +98,11 @@ export function FindingCreateModal({ open, onClose }: FindingCreateModalProps) {
 
   useEffect(() => {
     if (!open) return
-    setForm(emptyForm)
+    setForm({
+      ...emptyForm,
+      ownerTeam: lockedOwnerTeam ?? emptyForm.ownerTeam,
+      assignedOfficerId: isTeamOfficer && user ? String(user.id) : '',
+    })
     setError(null)
 
     async function loadReferenceData(): Promise<void> {
@@ -106,10 +120,10 @@ export function FindingCreateModal({ open, onClose }: FindingCreateModalProps) {
       setPersonnel(personnelRes.data)
     }
     void loadReferenceData()
-  }, [open])
+  }, [open, isTeamOfficer, lockedOwnerTeam, user])
 
   useEffect(() => {
-    if (!open) return
+    if (!open || isTeamOfficer) return
     async function loadOfficers(): Promise<void> {
       const { data } = await api.get<OfficerOption[]>('/api/findings/lookup/officers', {
         params: { team: form.ownerTeam },
@@ -118,7 +132,7 @@ export function FindingCreateModal({ open, onClose }: FindingCreateModalProps) {
       setForm((prev) => ({ ...prev, assignedOfficerId: '' }))
     }
     void loadOfficers()
-  }, [open, form.ownerTeam])
+  }, [open, form.ownerTeam, isTeamOfficer])
 
   function handleTargetTypeChange(targetType: FindingTargetType): void {
     setForm((prev) => ({
@@ -341,31 +355,35 @@ export function FindingCreateModal({ open, onClose }: FindingCreateModalProps) {
             ))}
           </TextField>
 
-          <SectionLabel>Assignment</SectionLabel>
-          <RadioGroup
-            row
-            sx={{ mb: 2 }}
-            value={form.ownerTeam}
-            onChange={(e) => setForm({ ...form, ownerTeam: e.target.value as FindingOwnerTeam })}
-          >
-            <FormControlLabel value="AUDIT" control={<Radio />} label="Audit" />
-            <FormControlLabel value="COMPLIANCE" control={<Radio />} label="Compliance" />
-          </RadioGroup>
-          <TextField
-            select
-            fullWidth
-            label="Assigned Officer"
-            value={form.assignedOfficerId}
-            onChange={(e) => setForm({ ...form, assignedOfficerId: e.target.value })}
-            required
-          >
-            <MenuItem value="">Select officer…</MenuItem>
-            {officers.map((officer) => (
-              <MenuItem key={officer.id} value={String(officer.id)}>
-                {officer.fullName}
-              </MenuItem>
-            ))}
-          </TextField>
+          {!isTeamOfficer && (
+            <>
+              <SectionLabel>Assignment</SectionLabel>
+              <RadioGroup
+                row
+                sx={{ mb: 2 }}
+                value={form.ownerTeam}
+                onChange={(e) => setForm({ ...form, ownerTeam: e.target.value as FindingOwnerTeam })}
+              >
+                <FormControlLabel value="AUDIT" control={<Radio />} label="Audit" />
+                <FormControlLabel value="COMPLIANCE" control={<Radio />} label="Compliance" />
+              </RadioGroup>
+              <TextField
+                select
+                fullWidth
+                label="Assigned Officer"
+                value={form.assignedOfficerId}
+                onChange={(e) => setForm({ ...form, assignedOfficerId: e.target.value })}
+                required
+              >
+                <MenuItem value="">Select officer…</MenuItem>
+                {officers.map((officer) => (
+                  <MenuItem key={officer.id} value={String(officer.id)}>
+                    {officer.fullName}
+                  </MenuItem>
+                ))}
+              </TextField>
+            </>
+          )}
           <Typography variant="body2" color="text.secondary" sx={{ mt: 2 }}>
             The assigned officer sets the deadline after the finding is created.
           </Typography>

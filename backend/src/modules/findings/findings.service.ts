@@ -231,6 +231,22 @@ export async function getFinding(id: number, actorId: number) {
 }
 
 export async function createFinding(input: CreateFindingInput, actorId: number, ipAddress: string | null) {
+  const actor = await getActorContext(actorId);
+  // Internal control: an Audit or Compliance officer can only raise findings owned by
+  // their own team and assigned to themselves — they cannot assign work to the other
+  // team, or hand it off to a colleague, even though `findings.create` is shared by both
+  // roles. Admin (and any future non-team-member role holding `findings.create`) is
+  // unrestricted, since it isn't a member of either team to begin with.
+  if (actor.roleName === 'Audit' || actor.roleName === 'Compliance') {
+    const requiredTeam: FindingOwnerTeam = actor.roleName === 'Audit' ? 'AUDIT' : 'COMPLIANCE';
+    if (input.ownerTeam !== requiredTeam || input.assignedOfficerId !== actorId) {
+      throw new FindingServiceError(
+        `${actor.roleName} officers can only create findings owned by their own team and assigned to themselves`,
+        403
+      );
+    }
+  }
+
   const assignedOfficer = await prisma.user.findUniqueOrThrow({
     where: { id: input.assignedOfficerId },
     select: { role: { select: { name: true } } },
