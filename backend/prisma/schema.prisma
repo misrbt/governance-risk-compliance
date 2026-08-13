@@ -129,8 +129,7 @@ model User {
   fullName     String
   email        String   @unique
   passwordHash String
-  position     String
-  positionId   Int?
+  positionId   Int
   departmentId Int
   branchId     Int?
   roleId       Int
@@ -140,7 +139,7 @@ model User {
 
   department  Department @relation(fields: [departmentId], references: [id])
   branch      Branch?    @relation(fields: [branchId], references: [id])
-  positionRef Position? @relation(fields: [positionId], references: [id])
+  position Position @relation(fields: [positionId], references: [id])
   role       Role       @relation(fields: [roleId], references: [id])
   auditLogs  AuditLog[]
 

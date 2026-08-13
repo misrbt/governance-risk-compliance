@@ -52,6 +52,7 @@ export async function getMe(userId: number) {
       role: { include: { rolePermissions: { include: { permission: true } } } },
       department: true,
       branch: true,
+      position: true,
     },
   });
 
@@ -59,7 +60,7 @@ export async function getMe(userId: number) {
     id: user.id,
     fullName: user.fullName,
     email: user.email,
-    position: user.position,
+    position: { id: user.position.id, name: user.position.name },
     status: user.status,
     department: { id: user.department.id, name: user.department.name },
     branch: user.branch ? { id: user.branch.id, branchName: user.branch.branchName } : null,

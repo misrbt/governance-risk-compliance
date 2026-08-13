@@ -93,6 +93,11 @@ async function main(): Promise<void> {
   }
 
   const adminRole = await prisma.role.findUniqueOrThrow({ where: { name: 'Admin' } });
+  const adminPosition = await prisma.position.upsert({
+    where: { name: 'System Administrator' },
+    update: {},
+    create: { name: 'System Administrator' },
+  });
   const passwordHash = await hashPassword('Admin@12345');
   await prisma.user.upsert({
     where: { email: 'admin@grc.local' },
@@ -101,7 +106,7 @@ async function main(): Promise<void> {
       fullName: 'System Administrator',
       email: 'admin@grc.local',
       passwordHash,
-      position: 'System Administrator',
+      positionId: adminPosition.id,
       departmentId: department.id,
       roleId: adminRole.id,
     },
