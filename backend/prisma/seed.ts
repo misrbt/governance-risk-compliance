@@ -55,7 +55,6 @@ const ROLE_PERMISSIONS: Record<string, readonly string[]> = {
     'policies.delete',
     'findings.create',
     'findings.edit_own',
-    'findings.view.audit',
     'findings.view.compliance',
     'findings.verify',
     'findings.reject',

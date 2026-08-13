@@ -54,15 +54,17 @@ async function getActorContext(actorId: number): Promise<ActorContext> {
   };
 }
 
-function scopeWhereForActor(actor: ActorContext) {
-  if (actor.permissionKeys.includes('findings.view.compliance')) return {};
-  if (actor.permissionKeys.includes('findings.view.audit')) return { ownerTeam: 'AUDIT' as const };
+function scopeWhereForActor(actor: ActorContext): Prisma.FindingWhereInput {
+  const ownedTeams: FindingOwnerTeam[] = [];
+  if (actor.permissionKeys.includes('findings.view.audit')) ownedTeams.push('AUDIT');
+  if (actor.permissionKeys.includes('findings.view.compliance')) ownedTeams.push('COMPLIANCE');
+  if (ownedTeams.length > 0) return { ownerTeam: { in: ownedTeams } };
   return { assignees: { some: { userId: actor.id } } };
 }
 
 function hasBroadVisibility(finding: { ownerTeam: FindingOwnerTeam }, actor: ActorContext): boolean {
-  if (actor.permissionKeys.includes('findings.view.compliance')) return true;
   if (actor.permissionKeys.includes('findings.view.audit') && finding.ownerTeam === 'AUDIT') return true;
+  if (actor.permissionKeys.includes('findings.view.compliance') && finding.ownerTeam === 'COMPLIANCE') return true;
   return false;
 }
 
