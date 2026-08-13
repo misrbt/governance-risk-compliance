@@ -37,7 +37,7 @@ interface UserRow {
   id: number
   fullName: string
   email: string
-  position: string
+  position: { id: number; name: string }
   status: 'ACTIVE' | 'INACTIVE'
   department: { id: number; name: string }
   branch: { id: number; branchName: string } | null
@@ -59,7 +59,7 @@ const emptyForm = {
   fullName: '',
   email: '',
   password: '',
-  position: '',
+  positionId: '',
   departmentId: '',
   branchId: '',
   roleId: '',
@@ -91,6 +91,7 @@ export function UserList() {
   const [departments, setDepartments] = useState<NamedOption[]>([])
   const [branches, setBranches] = useState<BranchOption[]>([])
   const [roles, setRoles] = useState<NamedOption[]>([])
+  const [positions, setPositions] = useState<NamedOption[]>([])
   const [show, setShow] = useState(false)
   const [editing, setEditing] = useState(false)
   const [form, setForm] = useState(emptyForm)
@@ -102,16 +103,18 @@ export function UserList() {
   const [statusFilter, setStatusFilter] = useState<'ALL' | 'ACTIVE' | 'INACTIVE'>('ALL')
 
   async function loadAll(): Promise<void> {
-    const [usersRes, deptRes, branchRes, rolesRes] = await Promise.allSettled([
+    const [usersRes, deptRes, branchRes, rolesRes, positionsRes] = await Promise.allSettled([
       api.get('/api/users'),
       api.get('/api/departments'),
       api.get('/api/branches'),
       api.get('/api/roles'),
+      api.get('/api/positions'),
     ])
     setUsers(usersRes.status === 'fulfilled' ? usersRes.value.data : [])
     setDepartments(deptRes.status === 'fulfilled' ? deptRes.value.data : [])
     setBranches(branchRes.status === 'fulfilled' ? branchRes.value.data : [])
     setRoles(rolesRes.status === 'fulfilled' ? rolesRes.value.data : [])
+    setPositions(positionsRes.status === 'fulfilled' ? positionsRes.value.data : [])
   }
 
   useEffect(() => {
@@ -132,7 +135,7 @@ export function UserList() {
       fullName: user.fullName,
       email: user.email,
       password: '',
-      position: user.position,
+      positionId: String(user.position.id),
       departmentId: String(user.department.id),
       branchId: user.branch ? String(user.branch.id) : '',
       roleId: String(user.role.id),
@@ -147,7 +150,7 @@ export function UserList() {
     const payload: Record<string, unknown> = {
       fullName: form.fullName,
       email: form.email,
-      position: form.position,
+      positionId: Number(form.positionId),
       departmentId: Number(form.departmentId),
       roleId: Number(form.roleId),
       branchId: form.branchId ? Number(form.branchId) : undefined,
@@ -189,7 +192,7 @@ export function UserList() {
   const sortComparators: Record<string, (a: UserRow, b: UserRow) => number> = {
     fullName: (a, b) => compareStrings(a.fullName, b.fullName),
     email: (a, b) => compareStrings(a.email, b.email),
-    position: (a, b) => compareStrings(a.position, b.position),
+    position: (a, b) => compareStrings(a.position.name, b.position.name),
     department: (a, b) => compareStrings(a.department.name, b.department.name),
     branch: (a, b) => compareStrings(a.branch?.branchName ?? '', b.branch?.branchName ?? ''),
     role: (a, b) => compareStrings(a.role.name, b.role.name),
@@ -347,7 +350,7 @@ export function UserList() {
                     </Box>
                   </TableCell>
                   <TableCell>{user.email}</TableCell>
-                  <TableCell>{user.position}</TableCell>
+                  <TableCell>{user.position.name}</TableCell>
                   <TableCell>{user.department.name}</TableCell>
                   <TableCell>{user.branch?.branchName ?? '—'}</TableCell>
                   <TableCell>{user.role.name}</TableCell>
@@ -422,12 +425,20 @@ export function UserList() {
             onChange={(e) => setForm({ ...form, password: e.target.value })}
           />
           <TextField
+            select
             fullWidth
             sx={{ mb: 2 }}
             label="Position"
-            value={form.position}
-            onChange={(e) => setForm({ ...form, position: e.target.value })}
-          />
+            value={form.positionId}
+            onChange={(e) => setForm({ ...form, positionId: e.target.value })}
+          >
+            <MenuItem value="">Select…</MenuItem>
+            {positions.map((p) => (
+              <MenuItem key={p.id} value={String(p.id)}>
+                {p.name}
+              </MenuItem>
+            ))}
+          </TextField>
           <TextField
             select
             fullWidth
