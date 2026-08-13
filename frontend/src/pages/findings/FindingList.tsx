@@ -26,7 +26,8 @@ import { SortableTableCell } from '../../components/SortableTableCell'
 import { api } from '../../lib/api'
 import { compareDates, compareStrings, useDataTable } from '../../lib/useDataTable'
 import { useAuth } from '../../lib/auth-context'
-import type { Finding, FindingOwnerTeam, FindingStatus } from './types'
+import { FindingCreateModal } from './FindingCreateModal'
+import type { FindingListItem, FindingOwnerTeam, FindingStatus } from './types'
 
 const CHIP_STYLE: Record<FindingStatus, { bgcolor: string; color: string }> = {
   PENDING: { bgcolor: '#fff4e0', color: '#a15c00' },
@@ -49,12 +50,13 @@ const headerSx = {
 
 export function FindingList() {
   const { permissions } = useAuth()
-  const [findings, setFindings] = useState<Finding[]>([])
+  const [findings, setFindings] = useState<FindingListItem[]>([])
   const [statusFilter, setStatusFilter] = useState<FindingStatus | 'ALL'>('ALL')
   const [ownerTeamFilter, setOwnerTeamFilter] = useState<FindingOwnerTeam | 'ALL'>('ALL')
+  const [createOpen, setCreateOpen] = useState(false)
 
   async function load(): Promise<void> {
-    const { data } = await api.get<Finding[]>('/api/findings')
+    const { data } = await api.get<FindingListItem[]>('/api/findings')
     setFindings(data)
   }
 
@@ -63,16 +65,16 @@ export function FindingList() {
     void load()
   }, [])
 
-  const filterFn = (finding: Finding): boolean => {
+  const filterFn = (finding: FindingListItem): boolean => {
     if (statusFilter !== 'ALL' && finding.status !== statusFilter) return false
     if (ownerTeamFilter !== 'ALL' && finding.ownerTeam !== ownerTeamFilter) return false
     return true
   }
 
-  const sortComparators: Record<string, (a: Finding, b: Finding) => number> = {
+  const sortComparators: Record<string, (a: FindingListItem, b: FindingListItem) => number> = {
     code: (a, b) => compareStrings(a.code, b.code),
-    branch: (a, b) => compareStrings(a.branch.branchName, b.branch.branchName),
-    personnel: (a, b) => compareStrings(a.personnel.fullName, b.personnel.fullName),
+    branch: (a, b) => compareStrings(a.branch?.branchName ?? '', b.branch?.branchName ?? ''),
+    target: (a, b) => compareStrings(a.target.label, b.target.label),
     ownerTeam: (a, b) => compareStrings(a.ownerTeam, b.ownerTeam),
     status: (a, b) => compareStrings(a.status, b.status),
     deadline: (a, b) => compareDates(a.deadline, b.deadline),
@@ -92,7 +94,7 @@ export function FindingList() {
     pagedRows,
     filteredCount,
   } = useDataTable(findings, filterFn, sortComparators, {
-    searchFields: (finding) => [finding.code, finding.branch.branchName, finding.personnel.fullName],
+    searchFields: (finding) => [finding.code, finding.branch?.branchName ?? '', finding.target.label],
   })
 
   return (
@@ -102,12 +104,14 @@ export function FindingList() {
         subtitle="Audit and Compliance findings monitoring"
         action={
           permissions.includes('findings.create') ? (
-            <Button variant="contained" component={Link} to="/findings/new">
+            <Button variant="contained" onClick={() => setCreateOpen(true)}>
               New Finding
             </Button>
           ) : undefined
         }
       />
+
+      <FindingCreateModal open={createOpen} onClose={() => setCreateOpen(false)} />
 
       <Paper
         elevation={0}
@@ -154,7 +158,7 @@ export function FindingList() {
         <TextField
           sx={{ minWidth: 240 }}
           label="Search"
-          placeholder="Code, branch, or personnel"
+          placeholder="Code, branch, or target"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           slotProps={{
@@ -176,7 +180,7 @@ export function FindingList() {
               <TableRow>
                 <SortableTableCell label="Code" sortKey="code" activeSortKey={sortKey} direction={sortDirection} onSort={handleSort} sx={headerSx} />
                 <SortableTableCell label="Branch" sortKey="branch" activeSortKey={sortKey} direction={sortDirection} onSort={handleSort} sx={headerSx} />
-                <SortableTableCell label="Personnel" sortKey="personnel" activeSortKey={sortKey} direction={sortDirection} onSort={handleSort} sx={headerSx} />
+                <SortableTableCell label="Target" sortKey="target" activeSortKey={sortKey} direction={sortDirection} onSort={handleSort} sx={headerSx} />
                 <SortableTableCell label="Owner Team" sortKey="ownerTeam" activeSortKey={sortKey} direction={sortDirection} onSort={handleSort} sx={headerSx} />
                 <SortableTableCell label="Status" sortKey="status" activeSortKey={sortKey} direction={sortDirection} onSort={handleSort} sx={headerSx} />
                 <SortableTableCell label="Deadline" sortKey="deadline" activeSortKey={sortKey} direction={sortDirection} onSort={handleSort} sx={headerSx} />
@@ -208,17 +212,24 @@ export function FindingList() {
                         <Typography sx={{ fontWeight: 600, color: '#0b1f3a' }}>{finding.code}</Typography>
                       </Box>
                     </TableCell>
-                    <TableCell>{finding.branch.branchName}</TableCell>
-                    <TableCell>{finding.personnel.fullName}</TableCell>
+                    <TableCell>{finding.branch?.branchName ?? '—'}</TableCell>
+                    <TableCell>{finding.target.label}</TableCell>
                     <TableCell>{finding.ownerTeam}</TableCell>
                     <TableCell>
-                      <Chip
-                        label={finding.status.replace('_', ' ')}
-                        size="small"
-                        sx={{ fontWeight: 700, ...CHIP_STYLE[finding.status] }}
-                      />
+                      <Box sx={{ display: 'flex', alignItems: 'center', gap: 0.75 }}>
+                        <Chip
+                          label={finding.status.replace('_', ' ')}
+                          size="small"
+                          sx={{ fontWeight: 700, ...CHIP_STYLE[finding.status] }}
+                        />
+                        {finding.assigneeSummary.total > 1 && (
+                          <Typography variant="caption" color="text.secondary">
+                            {finding.assigneeSummary.verified}/{finding.assigneeSummary.total} verified
+                          </Typography>
+                        )}
+                      </Box>
                     </TableCell>
-                    <TableCell>{new Date(finding.deadline).toLocaleDateString()}</TableCell>
+                    <TableCell>{finding.deadline ? new Date(finding.deadline).toLocaleDateString() : '—'}</TableCell>
                     <TableCell>
                       <Button component={Link} to={`/findings/${finding.id}`} size="small" variant="outlined">
                         View
