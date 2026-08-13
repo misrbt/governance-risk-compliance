@@ -27,8 +27,9 @@ import { Link } from 'react-router-dom'
 import { PageHeader } from '../../components/PageHeader'
 import { SortableTableCell } from '../../components/SortableTableCell'
 import { api } from '../../lib/api'
-import { compareDates, compareNumbers, compareStrings, useDataTable } from '../../lib/useDataTable'
+import { compareDates, compareStrings, useDataTable } from '../../lib/useDataTable'
 import { useAuth } from '../../lib/auth-context'
+import { PolicyCreateModal } from './PolicyCreateModal'
 import type { Policy, PolicyStatus, PolicyType } from './types'
 
 const CHIP_STYLE: Record<string, { bgcolor: string; color: string }> = {
@@ -60,6 +61,7 @@ export function PolicyList() {
   const [typeFilter, setTypeFilter] = useState<PolicyType | 'ALL'>('ALL')
   const [statusFilter, setStatusFilter] = useState<PolicyStatus | 'ALL'>('ALL')
   const [needsAckOnly, setNeedsAckOnly] = useState(false)
+  const [createOpen, setCreateOpen] = useState(false)
 
   async function load(): Promise<void> {
     const { data } = await api.get<Policy[]>('/api/policies')
@@ -81,7 +83,6 @@ export function PolicyList() {
   const sortComparators: Record<string, (a: Policy, b: Policy) => number> = {
     title: (a, b) => compareStrings(a.title, b.title),
     type: (a, b) => compareStrings(a.type, b.type),
-    version: (a, b) => compareNumbers(a.version, b.version),
     status: (a, b) => compareStrings(a.status, b.status),
     category: (a, b) => compareStrings(a.category ?? '', b.category ?? ''),
     published: (a, b) => compareDates(a.publishedAt, b.publishedAt),
@@ -111,12 +112,14 @@ export function PolicyList() {
         subtitle="Policy, memorandum, and circular repository"
         action={
           permissions.includes('policies.create') ? (
-            <Button variant="contained" component={Link} to="/policies/new">
+            <Button variant="contained" onClick={() => setCreateOpen(true)}>
               New Policy
             </Button>
           ) : undefined
         }
       />
+
+      <PolicyCreateModal open={createOpen} onClose={() => setCreateOpen(false)} />
 
       <Paper
         elevation={0}
@@ -198,7 +201,6 @@ export function PolicyList() {
               <TableRow>
                 <SortableTableCell label="Title" sortKey="title" activeSortKey={sortKey} direction={sortDirection} onSort={handleSort} sx={headerSx} />
                 <SortableTableCell label="Type" sortKey="type" activeSortKey={sortKey} direction={sortDirection} onSort={handleSort} sx={headerSx} />
-                <SortableTableCell label="Version" sortKey="version" activeSortKey={sortKey} direction={sortDirection} onSort={handleSort} sx={headerSx} />
                 <SortableTableCell label="Status" sortKey="status" activeSortKey={sortKey} direction={sortDirection} onSort={handleSort} sx={headerSx} />
                 <SortableTableCell label="Category" sortKey="category" activeSortKey={sortKey} direction={sortDirection} onSort={handleSort} sx={headerSx} />
                 <SortableTableCell label="Published" sortKey="published" activeSortKey={sortKey} direction={sortDirection} onSort={handleSort} sx={headerSx} />
@@ -232,7 +234,6 @@ export function PolicyList() {
                       </Box>
                     </TableCell>
                     <TableCell>{policy.type}</TableCell>
-                    <TableCell>v{policy.version}</TableCell>
                     <TableCell>
                       <Chip label={policy.status} size="small" sx={{ fontWeight: 700, ...CHIP_STYLE[policy.status] }} />
                     </TableCell>
@@ -265,7 +266,7 @@ export function PolicyList() {
               })}
               {filteredCount === 0 && (
                 <TableRow>
-                  <TableCell colSpan={8} align="center" sx={{ py: 4 }}>
+                  <TableCell colSpan={7} align="center" sx={{ py: 4 }}>
                     <Typography color="text.secondary">No policies match the current filters.</Typography>
                   </TableCell>
                 </TableRow>
