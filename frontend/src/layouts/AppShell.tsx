@@ -10,6 +10,7 @@ import DescriptionOutlinedIcon from '@mui/icons-material/DescriptionOutlined'
 import PeopleAltOutlinedIcon from '@mui/icons-material/PeopleAltOutlined'
 import ReportProblemOutlinedIcon from '@mui/icons-material/ReportProblemOutlined'
 import ShieldOutlinedIcon from '@mui/icons-material/ShieldOutlined'
+import WorkOutlineOutlinedIcon from '@mui/icons-material/WorkOutlineOutlined'
 import { NavLink, Outlet } from 'react-router-dom'
 import { UserMenu } from '../components/UserMenu'
 import { useAuth } from '../lib/auth-context'
@@ -35,6 +36,7 @@ const NAV_ITEMS: NavItem[] = [
   },
   { to: '/users', label: 'Users', icon: PeopleAltOutlinedIcon, permission: 'users.manage' },
   { to: '/departments', label: 'Departments', icon: ApartmentOutlinedIcon, permission: 'users.manage' },
+  { to: '/positions', label: 'Positions', icon: WorkOutlineOutlinedIcon, permission: 'users.manage' },
   { to: '/branches', label: 'Branches', icon: AccountBalanceOutlinedIcon, permission: 'branches.manage' },
   { to: '/roles', label: 'Roles & Permissions', icon: AdminPanelSettingsOutlinedIcon, permission: 'system.admin' },
 ]
