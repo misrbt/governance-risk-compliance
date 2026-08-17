@@ -1,6 +1,7 @@
 export type FindingOwnerTeam = 'AUDIT' | 'COMPLIANCE'
 export type FindingStatus = 'PENDING' | 'COMPLIED' | 'VERIFIED_COMPLIANCE'
 export type ReviewVerdict = 'VERIFIED_COMPLIANCE' | 'NOT_ACCEPTABLE'
+export type ResponseStatus = 'COMPLIED' | 'IN_PROGRESS' | 'NOT_APPLICABLE'
 export type FindingTargetType = 'DEPARTMENT' | 'BRANCH' | 'POSITION' | 'USER' | 'ORGANIZATION'
 
 export interface FindingTarget {
@@ -29,6 +30,7 @@ export interface FindingResponse {
   id: number
   note: string
   targetComplianceDate: string | null
+  responseStatus: ResponseStatus
   createdAt: string
   submittedBy: { id: number; fullName: string }
   attachments: FindingResponseAttachment[]

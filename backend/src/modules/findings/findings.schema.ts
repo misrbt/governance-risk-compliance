@@ -4,6 +4,7 @@ const ownerTeamSchema = z.enum(['AUDIT', 'COMPLIANCE']);
 const findingStatusSchema = z.enum(['PENDING', 'COMPLIED', 'VERIFIED_COMPLIANCE']);
 const reviewVerdictSchema = z.enum(['VERIFIED_COMPLIANCE', 'NOT_ACCEPTABLE']);
 const findingTargetTypeSchema = z.enum(['DEPARTMENT', 'BRANCH', 'POSITION', 'USER', 'ORGANIZATION']);
+export const responseStatusSchema = z.enum(['COMPLIED', 'IN_PROGRESS', 'NOT_APPLICABLE']);
 
 const findingTargetSchema = z.object({
   type: findingTargetTypeSchema,
@@ -32,6 +33,7 @@ export const setFindingDeadlineSchema = z.object({
 
 export const submitResponseSchema = z.object({
   note: z.string().min(1),
+  status: responseStatusSchema.default('COMPLIED'),
 });
 
 export const submitReviewSchema = z.object({
@@ -53,6 +55,7 @@ export const lookupOfficersQuerySchema = z.object({
   team: ownerTeamSchema,
 });
 
+export type ResponseStatus = z.infer<typeof responseStatusSchema>;
 export type FindingTargetType = z.infer<typeof findingTargetTypeSchema>;
 export type FindingTarget = z.infer<typeof findingTargetSchema>;
 export type CreateFindingInput = z.infer<typeof createFindingSchema>;

@@ -24,6 +24,11 @@ findingsRouter.get('/findings', findingsController.list);
 findingsRouter.get('/findings/:id', findingsController.getOne);
 findingsRouter.post('/findings', requirePermission('findings.create'), findingsController.create);
 findingsRouter.patch('/findings/:id', requirePermission('findings.edit_own'), findingsController.update);
+findingsRouter.patch(
+  '/findings/:id/deadline',
+  requirePermission('findings.submit_response'),
+  findingsController.setDeadline
+);
 
 findingsRouter.post(
   '/findings/:id/responses',

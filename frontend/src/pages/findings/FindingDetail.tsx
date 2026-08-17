@@ -28,7 +28,7 @@ import { api } from '../../lib/api'
 import { getApiErrorMessage } from '../../lib/getApiErrorMessage'
 import { useAuth } from '../../lib/auth-context'
 import { useToast } from '../../lib/ToastContext'
-import type { Finding, FindingOwnerTeam, FindingResponseAttachment, ReviewVerdict } from './types'
+import type { Finding, FindingOwnerTeam, FindingResponseAttachment, ResponseStatus, ReviewVerdict } from './types'
 
 const CHIP_STYLE: Record<string, { bgcolor: string; color: string }> = {
   PENDING: { bgcolor: '#fff4e0', color: '#a15c00' },
@@ -38,6 +38,14 @@ const CHIP_STYLE: Record<string, { bgcolor: string; color: string }> = {
   AUDIT: { bgcolor: '#eef2ff', color: '#4f5fd1' },
   COMPLIANCE: { bgcolor: '#e6f7f5', color: '#0f8f7f' },
   POLICY_TAG: { bgcolor: '#f0eeff', color: '#4636d6' },
+  IN_PROGRESS: { bgcolor: '#fff4e0', color: '#a15c00' },
+  NOT_APPLICABLE: { bgcolor: '#eef0f4', color: '#6b7280' },
+}
+
+const RESPONSE_STATUS_LABEL: Record<ResponseStatus, string> = {
+  COMPLIED: 'Complied',
+  IN_PROGRESS: 'In Progress',
+  NOT_APPLICABLE: 'Not Applicable',
 }
 
 const OWNER_TEAM_ICON: Record<FindingOwnerTeam, { Icon: typeof FactCheckOutlinedIcon; bg: string; color: string }> = {
@@ -294,6 +302,7 @@ export function FindingDetail() {
   const [selectedAssigneeId, setSelectedAssigneeId] = useState<number | null>(null)
 
   const [replyNote, setReplyNote] = useState('')
+  const [responseStatus, setResponseStatus] = useState<ResponseStatus>('COMPLIED')
   const [replyFiles, setReplyFiles] = useState<File[]>([])
   const [replyPreviewUrls, setReplyPreviewUrls] = useState<Map<File, string>>(new Map())
 
@@ -393,9 +402,14 @@ export function FindingDetail() {
     : (myAssignee ?? finding.assignees[0])
 
   const canEdit = isAssignedOfficer && finding.status === 'PENDING' && permissions.includes('findings.edit_own')
-  const canReply = myAssignee !== null && myAssignee.status === 'PENDING' && permissions.includes('findings.submit_response')
+  const canReply =
+    myAssignee !== null && myAssignee.status !== 'VERIFIED_COMPLIANCE' && permissions.includes('findings.submit_response')
+  const awaitingReview = myAssignee !== null && myAssignee.status === 'COMPLIED'
+  const canSetDeadline = myAssignee !== null && myAssignee.status === 'PENDING' && permissions.includes('findings.submit_response')
 
-  const activeLatestResponse = activeAssignee ? (activeAssignee.responses[activeAssignee.responses.length - 1] ?? null) : null
+  const activeLatestResponse = activeAssignee
+    ? ([...activeAssignee.responses].reverse().find((r) => r.responseStatus === 'COMPLIED') ?? null)
+    : null
 
   const canReview =
     isOwningTeamOfficer &&
@@ -421,13 +435,36 @@ export function FindingDetail() {
     }
   }
 
-  async function handleSubmitReply(e: FormEvent<HTMLFormElement>): Promise<void> {
+  function openDeadlineEditor(): void {
+    setDeadlineDraft(finding?.deadline ? finding.deadline.slice(0, 10) : '')
+    setDeadlineEditing(true)
+  }
+
+  async function handleSetDeadline(e: FormEvent<HTMLFormElement>): Promise<void> {
     e.preventDefault()
     setBusy(true)
     setError(null)
     try {
+      await api.patch(`/api/findings/${id}/deadline`, { deadline: deadlineDraft })
+      showSuccess('Deadline updated successfully')
+      setDeadlineEditing(false)
+      await load()
+    } catch (err: unknown) {
+      setError(getApiErrorMessage(err, 'Failed to update deadline'))
+    } finally {
+      setBusy(false)
+    }
+  }
+
+  async function handleSubmitReply(e: FormEvent<HTMLFormElement>): Promise<void> {
+    e.preventDefault()
+    setBusy(true)
+    setError(null)
+    const effectiveStatus = awaitingReview && responseStatus === 'COMPLIED' ? 'IN_PROGRESS' : responseStatus
+    try {
       await api.post(`/api/findings/${id}/responses`, {
         note: replyNote,
+        status: effectiveStatus,
       })
       if (replyFiles.length > 0) {
         const { data: refreshed } = await api.get<Finding>(`/api/findings/${id}`)
@@ -441,8 +478,9 @@ export function FindingDetail() {
           }
         }
       }
-      showSuccess('Reply submitted successfully')
+      showSuccess(effectiveStatus === 'COMPLIED' ? 'Reply submitted successfully' : 'Update posted successfully')
       setReplyNote('')
+      setResponseStatus('COMPLIED')
       setReplyFiles([])
       await load()
     } catch (err: unknown) {
@@ -488,7 +526,37 @@ export function FindingDetail() {
         subtitle={`${finding.branch ? finding.branch.branchName + ' · ' : ''}${finding.target.label}`}
         action={
           <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 1 }}>
-            <DeadlineBadge deadline={finding.deadline} />
+            {deadlineEditing ? (
+              <Box
+                component="form"
+                onSubmit={(e) => void handleSetDeadline(e)}
+                sx={{ display: 'flex', alignItems: 'center', gap: 1 }}
+              >
+                <TextField
+                  size="small"
+                  type="date"
+                  value={deadlineDraft}
+                  onChange={(e) => setDeadlineDraft(e.target.value)}
+                  required
+                  slotProps={{ inputLabel: { shrink: true } }}
+                />
+                <Button type="submit" variant="contained" size="small" disabled={busy}>
+                  Save
+                </Button>
+                <Button size="small" onClick={() => setDeadlineEditing(false)}>
+                  Cancel
+                </Button>
+              </Box>
+            ) : (
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
+                <DeadlineBadge deadline={finding.deadline} />
+                {canSetDeadline && (
+                  <Button variant="text" size="small" onClick={openDeadlineEditor}>
+                    {finding.deadline ? 'Change' : 'Set deadline'}
+                  </Button>
+                )}
+              </Box>
+            )}
             {canEdit && !editing && (
               <Button variant="outlined" size="small" onClick={() => setEditing(true)}>
                 Edit
@@ -558,16 +626,6 @@ export function FindingDetail() {
                 value={editForm.recommendation}
                 onChange={(e) => setEditForm({ ...editForm, recommendation: e.target.value })}
                 required
-              />
-              <TextField
-                fullWidth
-                sx={{ mb: 2 }}
-                type="date"
-                label="Deadline"
-                value={editForm.deadline}
-                onChange={(e) => setEditForm({ ...editForm, deadline: e.target.value })}
-                required
-                slotProps={{ inputLabel: { shrink: true } }}
               />
               <Box sx={{ display: 'flex', gap: 1 }}>
                 <Button type="submit" variant="contained" disabled={busy}>
@@ -661,6 +719,8 @@ export function FindingDetail() {
                     align="left"
                     name={response.submittedBy.fullName}
                     timestamp={response.createdAt}
+                    statusLabel={RESPONSE_STATUS_LABEL[response.responseStatus]}
+                    statusStyle={CHIP_STYLE[response.responseStatus]}
                     note={response.note}
                     metaLine={
                       response.targetComplianceDate
@@ -699,8 +759,14 @@ export function FindingDetail() {
         >
           <CardContent>
             <Typography variant="h6" sx={{ mb: 2 }}>
-              Submit Reply
+              {awaitingReview ? 'Add an Update' : 'Submit Reply'}
             </Typography>
+            {awaitingReview && (
+              <Alert severity="info" sx={{ mb: 2 }}>
+                Your compliance claim is awaiting officer review. You can keep adding notes or evidence below —
+                they'll be posted as updates and won't change your status.
+              </Alert>
+            )}
             <Box component="form" onSubmit={(e) => void handleSubmitReply(e)}>
               <TextField
                 fullWidth
@@ -808,8 +874,65 @@ export function FindingDetail() {
                   )}
                 </Box>
               </Box>
+              <Box sx={{ mb: 2 }}>
+                <Typography variant="body2" sx={{ fontWeight: 600, mb: 0.5 }}>
+                  Status
+                </Typography>
+                <RadioGroup
+                  value={awaitingReview && responseStatus === 'COMPLIED' ? 'IN_PROGRESS' : responseStatus}
+                  onChange={(e) => setResponseStatus(e.target.value as ResponseStatus)}
+                >
+                  {!awaitingReview && (
+                    <FormControlLabel
+                      value="COMPLIED"
+                      control={<Radio size="small" />}
+                      label={
+                        <Box>
+                          <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                            Complied
+                          </Typography>
+                          <Typography variant="caption" color="text.secondary">
+                            Submits this as your formal reply — sent to the reviewing officer for a verdict.
+                          </Typography>
+                        </Box>
+                      }
+                      sx={{ alignItems: 'flex-start', mb: 1 }}
+                    />
+                  )}
+                  <FormControlLabel
+                    value="IN_PROGRESS"
+                    control={<Radio size="small" />}
+                    label={
+                      <Box>
+                        <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                          In Progress
+                        </Typography>
+                        <Typography variant="caption" color="text.secondary">
+                          You're working on it — post a status note without claiming compliance yet.
+                        </Typography>
+                      </Box>
+                    }
+                    sx={{ alignItems: 'flex-start', mb: 1 }}
+                  />
+                  <FormControlLabel
+                    value="NOT_APPLICABLE"
+                    control={<Radio size="small" />}
+                    label={
+                      <Box>
+                        <Typography variant="body2" sx={{ fontWeight: 600 }}>
+                          Not Applicable
+                        </Typography>
+                        <Typography variant="caption" color="text.secondary">
+                          Flag that this finding doesn't apply to you, with an explanation for the officer.
+                        </Typography>
+                      </Box>
+                    }
+                    sx={{ alignItems: 'flex-start' }}
+                  />
+                </RadioGroup>
+              </Box>
               <Button type="submit" variant="contained" disabled={busy}>
-                Submit Reply
+                {!awaitingReview && responseStatus === 'COMPLIED' ? 'Submit Reply' : 'Post Update'}
               </Button>
             </Box>
           </CardContent>

@@ -44,6 +44,12 @@ enum ReviewVerdict {
   NOT_ACCEPTABLE
 }
 
+enum ResponseStatus {
+  COMPLIED
+  IN_PROGRESS
+  NOT_APPLICABLE
+}
+
 enum FindingTargetType {
   DEPARTMENT
   BRANCH
@@ -305,6 +311,7 @@ model FindingResponse {
   submittedById        Int
   note                 String   @db.Text
   targetComplianceDate DateTime?
+  responseStatus       ResponseStatus @default(COMPLIED) @map("response_status")
   createdAt            DateTime @default(now())
 
   finding     Finding                     @relation(fields: [findingId], references: [id], onDelete: Cascade)

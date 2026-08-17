@@ -137,6 +137,7 @@ const findingAssigneeSelect = {
       id: true,
       note: true,
       targetComplianceDate: true,
+      responseStatus: true,
       createdAt: true,
       submittedBy: { select: { id: true, fullName: true } },
       attachments: {
@@ -408,8 +409,11 @@ export async function submitResponse(
   if (!assignee) {
     throw new FindingServiceError('You are not a targeted recipient of this finding', 403);
   }
-  if (assignee.status !== 'PENDING') {
-    throw new FindingServiceError('A reply can only be submitted while your status is PENDING', 409);
+  if (assignee.status === 'VERIFIED_COMPLIANCE') {
+    throw new FindingServiceError('This finding has already been verified compliant', 409);
+  }
+  if (input.status === 'COMPLIED' && assignee.status !== 'PENDING') {
+    throw new FindingServiceError('You already have a compliance claim awaiting review', 409);
   }
 
   const response = await prisma.$transaction(async (tx) => {
@@ -419,10 +423,13 @@ export async function submitResponse(
         assigneeId: assignee.id,
         submittedById: actorId,
         note: input.note,
+        responseStatus: input.status,
       },
     });
-    await tx.findingAssignee.update({ where: { id: assignee.id }, data: { status: 'COMPLIED' } });
-    await recomputeFindingStatus(tx, findingId);
+    if (input.status === 'COMPLIED') {
+      await tx.findingAssignee.update({ where: { id: assignee.id }, data: { status: 'COMPLIED' } });
+      await recomputeFindingStatus(tx, findingId);
+    }
     return created;
   });
 
@@ -528,7 +535,7 @@ export async function submitReview(
   }
 
   const latestResponse = await prisma.findingResponse.findFirst({
-    where: { assigneeId: assignee.id },
+    where: { assigneeId: assignee.id, responseStatus: 'COMPLIED' },
     orderBy: { createdAt: 'desc' },
     include: { review: true },
   });

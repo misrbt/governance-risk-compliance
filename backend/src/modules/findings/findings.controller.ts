@@ -5,6 +5,7 @@ import { getAuthUserId, type AuthenticatedRequest } from '../../middleware/auth.
 import {
   createFindingSchema,
   updateFindingSchema,
+  setFindingDeadlineSchema,
   submitResponseSchema,
   submitReviewSchema,
   listFindingsQuerySchema,
@@ -62,6 +63,26 @@ export async function update(req: AuthenticatedRequest, res: Response): Promise<
   }
   try {
     const finding = await findingsService.updateFinding(
+      Number(req.params.id),
+      parsed.data,
+      getAuthUserId(req),
+      req.ip ?? null
+    );
+    res.status(200).json(finding);
+  } catch (err) {
+    if (handleServiceError(err, res)) return;
+    throw err;
+  }
+}
+
+export async function setDeadline(req: AuthenticatedRequest, res: Response): Promise<void> {
+  const parsed = setFindingDeadlineSchema.safeParse(req.body);
+  if (!parsed.success) {
+    res.status(400).json({ error: parsed.error.issues[0]?.message ?? 'Invalid request body' });
+    return;
+  }
+  try {
+    const finding = await findingsService.setFindingDeadline(
       Number(req.params.id),
       parsed.data,
       getAuthUserId(req),
