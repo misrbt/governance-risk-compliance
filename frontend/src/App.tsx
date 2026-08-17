@@ -14,7 +14,6 @@ import { PolicyList } from './pages/policies/PolicyList'
 import { PolicyForm } from './pages/policies/PolicyForm'
 import { PolicyDetail } from './pages/policies/PolicyDetail'
 import { FindingList } from './pages/findings/FindingList'
-import { FindingForm } from './pages/findings/FindingForm'
 import { FindingDetail } from './pages/findings/FindingDetail'
 
 function App() {
@@ -35,11 +34,9 @@ function App() {
             <Route path="dashboard" element={<Dashboard />} />
             <Route path="change-password" element={<ChangePassword />} />
             <Route path="policies" element={<PolicyList />} />
-            <Route path="policies/new" element={<PolicyForm />} />
             <Route path="policies/:id" element={<PolicyDetail />} />
             <Route path="policies/:id/edit" element={<PolicyForm />} />
             <Route path="findings" element={<FindingList />} />
-            <Route path="findings/new" element={<FindingForm />} />
             <Route path="findings/:id" element={<FindingDetail />} />
             <Route path="users" element={<UserList />} />
             <Route path="departments" element={<DepartmentList />} />
