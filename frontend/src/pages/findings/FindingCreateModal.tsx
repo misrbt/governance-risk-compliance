@@ -1,6 +1,7 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import {
   Alert,
+  Autocomplete,
   Box,
   Button,
   Dialog,
@@ -275,22 +276,16 @@ export function FindingCreateModal({ open, onClose }: FindingCreateModalProps) {
           )}
 
           {form.targetType === 'USER' && (
-            <TextField
-              select
+            <Autocomplete
               fullWidth
               sx={{ mb: 2 }}
-              label="Personnel"
-              value={form.targetRefId}
-              onChange={(e) => handleTargetRefChange(e.target.value)}
-              required
-            >
-              <MenuItem value="">Select personnel…</MenuItem>
-              {personnel.map((p) => (
-                <MenuItem key={p.id} value={String(p.id)}>
-                  {p.fullName} {p.branch ? `(${p.branch.branchName})` : ''}
-                </MenuItem>
-              ))}
-            </TextField>
+              options={personnel}
+              getOptionLabel={(p) => `${p.fullName}${p.branch ? ` (${p.branch.branchName})` : ''}`}
+              isOptionEqualToValue={(option, value) => option.id === value.id}
+              value={personnel.find((p) => String(p.id) === form.targetRefId) ?? null}
+              onChange={(_e, value) => handleTargetRefChange(value ? String(value.id) : '')}
+              renderInput={(params) => <TextField {...params} label="Personnel" placeholder="Search personnel…" required />}
+            />
           )}
 
           {form.targetType === 'ORGANIZATION' && (
