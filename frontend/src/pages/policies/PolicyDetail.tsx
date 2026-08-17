@@ -6,20 +6,26 @@ import {
   Card,
   CardContent,
   Chip,
-  List,
-  ListItem,
+  IconButton,
   Table,
   TableBody,
   TableCell,
   TableContainer,
   TableHead,
   TableRow,
+  Tooltip,
   Typography,
 } from '@mui/material'
-import AttachFileOutlinedIcon from '@mui/icons-material/AttachFileOutlined'
 import CampaignOutlinedIcon from '@mui/icons-material/CampaignOutlined'
+import CloseOutlinedIcon from '@mui/icons-material/CloseOutlined'
+import DeleteOutlineOutlinedIcon from '@mui/icons-material/DeleteOutlineOutlined'
 import DescriptionOutlinedIcon from '@mui/icons-material/DescriptionOutlined'
+import DownloadOutlinedIcon from '@mui/icons-material/DownloadOutlined'
+import ImageOutlinedIcon from '@mui/icons-material/ImageOutlined'
+import InsertDriveFileOutlinedIcon from '@mui/icons-material/InsertDriveFileOutlined'
+import PictureAsPdfOutlinedIcon from '@mui/icons-material/PictureAsPdfOutlined'
 import StickyNote2OutlinedIcon from '@mui/icons-material/StickyNote2Outlined'
+import UploadFileOutlinedIcon from '@mui/icons-material/UploadFileOutlined'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { PageHeader } from '../../components/PageHeader'
 import { api } from '../../lib/api'
@@ -59,6 +65,12 @@ function formatBytes(bytes: number | null): string {
   if (bytes < 1024) return `${bytes} B`
   if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`
+}
+
+function attachmentMeta(mimeType: string | null): { Icon: typeof InsertDriveFileOutlinedIcon; bg: string; color: string } {
+  if (mimeType?.startsWith('image/')) return { Icon: ImageOutlinedIcon, bg: '#e6f7f5', color: '#0f8f7f' }
+  if (mimeType === 'application/pdf') return { Icon: PictureAsPdfOutlinedIcon, bg: '#fdecea', color: '#c62828' }
+  return { Icon: InsertDriveFileOutlinedIcon, bg: '#eef2ff', color: '#4f5fd1' }
 }
 
 export function PolicyDetail() {
@@ -338,51 +350,133 @@ export function PolicyDetail() {
 
       <Card elevation={0} sx={cardSx}>
         <CardContent>
-          <Typography variant="h6" sx={{ mb: 1 }}>
-            Attachments
+          <Typography variant="h6" sx={{ mb: 2 }}>
+            Attachments{policy.attachments.length > 0 && ` (${policy.attachments.length})`}
           </Typography>
-          <List sx={{ mb: canUpload ? 1 : 0 }}>
-            {policy.attachments.map((attachment) => (
-              <ListItem
-                key={attachment.id}
-                sx={{ display: 'flex', justifyContent: 'space-between', borderBottom: 1, borderColor: 'divider', px: 0 }}
-              >
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                  <AttachFileOutlinedIcon fontSize="small" sx={{ color: 'text.secondary' }} />
-                  <Box component="a" href={downloadUrl(attachment.id)}>
-                    {attachment.fileName}
-                  </Box>
-                </Box>
-                <Box sx={{ display: 'flex', alignItems: 'center', gap: 1 }}>
-                  <Typography variant="body2" color="text.secondary">
-                    {formatBytes(attachment.fileSize)}
-                  </Typography>
-                  {canUpload && (
-                    <Button
-                      size="small"
-                      variant="outlined"
-                      color="error"
-                      onClick={() => void handleRemoveAttachment(attachment.id)}
+
+          {policy.attachments.length === 0 ? (
+            <Box
+              sx={{
+                textAlign: 'center',
+                py: 4,
+                mb: canUpload ? 2 : 0,
+                border: '1px dashed',
+                borderColor: 'divider',
+                borderRadius: 2,
+              }}
+            >
+              <InsertDriveFileOutlinedIcon sx={{ fontSize: 28, color: 'text.disabled', mb: 1 }} />
+              <Typography variant="body2" color="text.secondary">
+                No attachments yet
+              </Typography>
+            </Box>
+          ) : (
+            <Box sx={{ display: 'flex', flexDirection: 'column', gap: 1, mb: canUpload ? 2 : 0 }}>
+              {policy.attachments.map((attachment) => {
+                const { Icon, bg, color } = attachmentMeta(attachment.mimeType)
+                return (
+                  <Box
+                    key={attachment.id}
+                    sx={{
+                      display: 'flex',
+                      alignItems: 'center',
+                      gap: 1.5,
+                      p: 1.25,
+                      border: '1px solid',
+                      borderColor: 'divider',
+                      borderRadius: 2,
+                      transition: 'border-color 0.15s, background-color 0.15s',
+                      '&:hover': { bgcolor: '#fafbfc', borderColor: '#d7dce3' },
+                    }}
+                  >
+                    <Box
+                      sx={{
+                        width: 36,
+                        height: 36,
+                        borderRadius: 1.5,
+                        flexShrink: 0,
+                        display: 'flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        bgcolor: bg,
+                      }}
                     >
-                      Remove
-                    </Button>
-                  )}
-                </Box>
-              </ListItem>
-            ))}
-            {policy.attachments.length === 0 && (
-              <ListItem sx={{ px: 0 }}>
-                <Typography color="text.secondary">No attachments</Typography>
-              </ListItem>
-            )}
-          </List>
+                      <Icon sx={{ fontSize: 18, color }} />
+                    </Box>
+                    <Box sx={{ minWidth: 0, flexGrow: 1 }}>
+                      <Typography
+                        sx={{
+                          fontWeight: 600,
+                          overflow: 'hidden',
+                          textOverflow: 'ellipsis',
+                          whiteSpace: 'nowrap',
+                        }}
+                      >
+                        {attachment.fileName}
+                      </Typography>
+                      <Typography variant="caption" color="text.secondary">
+                        {formatBytes(attachment.fileSize)}
+                        {attachment.fileSize !== null && ' · '}
+                        Uploaded {new Date(attachment.uploadedAt).toLocaleDateString()}
+                      </Typography>
+                    </Box>
+                    <Tooltip title="Download">
+                      <IconButton
+                        size="small"
+                        component="a"
+                        href={downloadUrl(attachment.id)}
+                        target="_blank"
+                        rel="noreferrer"
+                      >
+                        <DownloadOutlinedIcon fontSize="small" />
+                      </IconButton>
+                    </Tooltip>
+                    {canUpload && (
+                      <Tooltip title="Remove">
+                        <IconButton
+                          size="small"
+                          color="error"
+                          onClick={() => void handleRemoveAttachment(attachment.id)}
+                        >
+                          <DeleteOutlineOutlinedIcon fontSize="small" />
+                        </IconButton>
+                      </Tooltip>
+                    )}
+                  </Box>
+                )
+              })}
+            </Box>
+          )}
 
           {canUpload && (
-            <Box sx={{ display: 'flex', gap: 1, alignItems: 'center' }}>
-              <input type="file" onChange={(e) => setSelectedFile(e.target.files?.[0] ?? null)} />
-              <Button variant="contained" onClick={() => void handleUpload()} disabled={!selectedFile || uploading}>
-                {uploading ? 'Uploading…' : 'Upload'}
-              </Button>
+            <Box sx={{ border: '1px dashed', borderColor: 'divider', borderRadius: 2, p: 1.5 }}>
+              <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5, flexWrap: 'wrap' }}>
+                <Button component="label" size="small" variant="outlined" startIcon={<UploadFileOutlinedIcon />}>
+                  Browse files
+                  <input
+                    hidden
+                    type="file"
+                    onChange={(e) => setSelectedFile(e.target.files?.[0] ?? null)}
+                  />
+                </Button>
+                {selectedFile && (
+                  <Chip
+                    size="small"
+                    label={selectedFile.name}
+                    onDelete={() => setSelectedFile(null)}
+                    deleteIcon={<CloseOutlinedIcon />}
+                  />
+                )}
+                <Button
+                  variant="contained"
+                  size="small"
+                  onClick={() => void handleUpload()}
+                  disabled={!selectedFile || uploading}
+                  sx={{ ml: 'auto' }}
+                >
+                  {uploading ? 'Uploading…' : 'Upload'}
+                </Button>
+              </Box>
             </Box>
           )}
         </CardContent>
