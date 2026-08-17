@@ -14,6 +14,7 @@ import { auditRouter } from './modules/audit/audit.routes.js';
 import { policiesRouter } from './modules/policies/policies.routes.js';
 import { positionsRouter } from './modules/positions/positions.routes.js';
 import { findingsRouter } from './modules/findings/findings.routes.js';
+import { notificationsRouter } from './modules/notifications/notifications.routes.js';
 import { errorHandler } from './middleware/errorHandler.js';
 
 export function createApp() {
@@ -41,6 +42,7 @@ export function createApp() {
   app.use('/api', policiesRouter);
   app.use('/api', positionsRouter);
   app.use('/api', findingsRouter);
+  app.use('/api', notificationsRouter);
 
   app.use(errorHandler);
 
