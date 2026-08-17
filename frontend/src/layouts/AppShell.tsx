@@ -1,4 +1,4 @@
-import { useState, type ComponentType } from 'react'
+import { useState, type ComponentType, type ReactNode } from 'react'
 import { AppBar, Box, Drawer, IconButton, Toolbar, Tooltip, Typography, type SvgIconProps } from '@mui/material'
 import AccountBalanceOutlinedIcon from '@mui/icons-material/AccountBalanceOutlined'
 import AdminPanelSettingsOutlinedIcon from '@mui/icons-material/AdminPanelSettingsOutlined'
@@ -9,14 +9,17 @@ import DashboardOutlinedIcon from '@mui/icons-material/DashboardOutlined'
 import DescriptionOutlinedIcon from '@mui/icons-material/DescriptionOutlined'
 import PeopleAltOutlinedIcon from '@mui/icons-material/PeopleAltOutlined'
 import ReportProblemOutlinedIcon from '@mui/icons-material/ReportProblemOutlined'
-import ShieldOutlinedIcon from '@mui/icons-material/ShieldOutlined'
 import WorkOutlineOutlinedIcon from '@mui/icons-material/WorkOutlineOutlined'
 import { NavLink, Outlet } from 'react-router-dom'
+import bankLogo from '../assets/logos.png'
+import { FooterCredit } from '../components/Footer'
+import { NotificationBell } from '../components/NotificationBell'
 import { UserMenu } from '../components/UserMenu'
 import { useAuth } from '../lib/auth-context'
 
 const EXPANDED_WIDTH = 240
 const COLLAPSED_WIDTH = 72
+const SIDEBAR_ROLE = 'Admin'
 
 interface NavItem {
   to: string
@@ -47,10 +50,88 @@ function hasNavPermission(item: NavItem, permissions: string[]): boolean {
   return required.some((key) => permissions.includes(key))
 }
 
-export function AppShell() {
-  const { permissions } = useAuth()
+function Brand({ compact = false, large = false }: { compact?: boolean; large?: boolean }) {
+  const boxSize = large ? 56 : 40
+  const titleSize = large ? '1.15rem' : '0.85rem'
+  const subtitleSize = large ? '0.72rem' : '0.6rem'
+
+  return (
+    <Box sx={{ display: 'flex', alignItems: 'center', gap: large ? 1.75 : 1.25 }}>
+      <Box
+        component="img"
+        src={bankLogo}
+        alt="RBT Bank"
+        sx={{
+          width: boxSize,
+          height: boxSize,
+          flexShrink: 0,
+          objectFit: 'contain',
+          borderRadius: '50%',
+          border: '1px solid #fff',
+        }}
+      />
+      {!compact && (
+        <Box sx={{ overflow: 'hidden' }}>
+          <Typography sx={{ color: '#fff', fontWeight: 700, fontSize: titleSize, lineHeight: 1.2 }}>
+            GRC System
+          </Typography>
+          {!large && (
+            <Typography
+              sx={{
+                color: '#9fb2cf',
+                fontSize: subtitleSize,
+                fontWeight: 400,
+                letterSpacing: '0.08em',
+                textTransform: 'uppercase',
+              }}
+            >
+              RBT Bank
+            </Typography>
+          )}
+        </Box>
+      )}
+    </Box>
+  )
+}
+
+function AppFooter() {
+  return (
+    <Box
+      component="footer"
+      sx={{
+        display: 'flex',
+        justifyContent: 'space-between',
+        alignItems: 'center',
+        px: 3,
+        py: 1.5,
+        borderTop: 1,
+        borderColor: 'divider',
+        fontSize: '0.85rem',
+        color: 'text.secondary',
+      }}
+    >
+      <span>© 2026 RBT Bank — GRC System</span>
+      <Box sx={{ display: 'flex', alignItems: 'center', gap: 2 }}>
+        <FooterCredit />
+        <span>v0.1.0</span>
+      </Box>
+    </Box>
+  )
+}
+
+function ContentArea({ children, centered = false }: { children: ReactNode; centered?: boolean }) {
+  return (
+    <Box sx={{ flex: 1, display: 'flex', flexDirection: 'column', minWidth: 0, minHeight: 0 }}>
+      <Box component="main" sx={{ flex: 1, p: 3, overflowY: 'auto', minHeight: 0 }}>
+        {centered ? <Box sx={{ maxWidth: 1400, mx: 'auto' }}>{children}</Box> : children}
+      </Box>
+      <AppFooter />
+    </Box>
+  )
+}
+
+function SidebarShell({ visibleItems }: { visibleItems: NavItem[] }) {
   const [collapsed, setCollapsed] = useState(false)
-  const visibleItems = NAV_ITEMS.filter((item) => hasNavPermission(item, permissions))
   const drawerWidth = collapsed ? COLLAPSED_WIDTH : EXPANDED_WIDTH
 
   return (
@@ -82,39 +163,7 @@ export function AppShell() {
             justifyContent: collapsed ? 'center' : 'flex-start',
           }}
         >
-          <Box
-            sx={{
-              width: 32,
-              height: 32,
-              borderRadius: 1.5,
-              flexShrink: 0,
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'center',
-              bgcolor: '#132a4d',
-              border: '1px solid rgba(201, 162, 39, 0.35)',
-            }}
-          >
-            <ShieldOutlinedIcon sx={{ fontSize: 18, color: '#c9a227' }} />
-          </Box>
-          {!collapsed && (
-            <Box sx={{ overflow: 'hidden' }}>
-              <Typography sx={{ color: '#fff', fontWeight: 700, fontSize: '0.85rem', lineHeight: 1.2 }}>
-                GRC System
-              </Typography>
-              <Typography
-                sx={{
-                  color: '#9fb2cf',
-                  fontSize: '0.6rem',
-                  fontWeight: 400,
-                  letterSpacing: '0.08em',
-                  textTransform: 'uppercase',
-                }}
-              >
-                RBT Bank
-              </Typography>
-            </Box>
-          )}
+          <Brand compact={collapsed} />
         </Toolbar>
         <Box component="nav" sx={{ display: 'flex', flexDirection: 'column', gap: 0.5, px: 1.25, mt: 1 }}>
           {visibleItems.map((item) => {
@@ -186,30 +235,83 @@ export function AppShell() {
             >
               {collapsed ? <ChevronRightOutlinedIcon /> : <ChevronLeftOutlinedIcon />}
             </IconButton>
-            <UserMenu />
+            <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+              <NotificationBell />
+              <UserMenu />
+            </Box>
           </Toolbar>
         </AppBar>
-        <Box component="main" sx={{ flex: 1, p: 3, overflowY: 'auto', minHeight: 0 }}>
+        <ContentArea>
           <Outlet />
-        </Box>
-        <Box
-          component="footer"
-          sx={{
-            display: 'flex',
-            justifyContent: 'space-between',
-            alignItems: 'center',
-            px: 3,
-            py: 1.5,
-            borderTop: 1,
-            borderColor: 'divider',
-            fontSize: '0.85rem',
-            color: 'text.secondary',
-          }}
-        >
-          <span>© 2026 RBT Bank — GRC System</span>
-          <span>v0.1.0</span>
-        </Box>
+        </ContentArea>
       </Box>
     </Box>
   )
+}
+
+function TopNavShell({ visibleItems }: { visibleItems: NavItem[] }) {
+  return (
+    <Box sx={{ display: 'flex', flexDirection: 'column', height: '100vh', overflow: 'hidden' }}>
+      <AppBar
+        position="static"
+        elevation={0}
+        sx={{
+          background: 'linear-gradient(90deg, #0b1f3a, #0d2445)',
+          borderBottom: '2px solid #c9a227',
+        }}
+      >
+        <Toolbar sx={{ gap: 4, py: 2, minHeight: { xs: 88, sm: 96 }, flexWrap: 'wrap' }}>
+          <Brand large />
+          <Box component="nav" sx={{ display: 'flex', alignItems: 'center', gap: 3, flex: 1 }}>
+            {visibleItems.map((item) => {
+              const Icon = item.icon
+              return (
+                <Box
+                  key={item.to}
+                  component={NavLink}
+                  to={item.to}
+                  sx={{
+                    display: 'flex',
+                    alignItems: 'center',
+                    gap: 1,
+                    pl: 2.25,
+                    pr: 3.5,
+                    py: 1.25,
+                    borderRadius: 1.5,
+                    color: '#9fb2cf',
+                    textDecoration: 'none',
+                    '&.active': {
+                      color: '#fff',
+                      fontWeight: 600,
+                      bgcolor: 'rgba(201, 162, 39, 0.14)',
+                      '& .MuiSvgIcon-root': { color: '#e8c765' },
+                    },
+                    '&:hover': { bgcolor: 'rgba(255, 255, 255, 0.06)' },
+                  }}
+                >
+                  <Icon sx={{ fontSize: 24, flexShrink: 0 }} />
+                  <Typography sx={{ fontSize: '1rem', whiteSpace: 'nowrap' }}>{item.label}</Typography>
+                </Box>
+              )
+            })}
+          </Box>
+          <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
+            <NotificationBell />
+            <UserMenu />
+          </Box>
+        </Toolbar>
+      </AppBar>
+      <ContentArea centered>
+        <Outlet />
+      </ContentArea>
+    </Box>
+  )
+}
+
+export function AppShell() {
+  const { user, permissions } = useAuth()
+  const visibleItems = NAV_ITEMS.filter((item) => hasNavPermission(item, permissions))
+  const isSidebarRole = user?.role.name === SIDEBAR_ROLE
+
+  return isSidebarRole ? <SidebarShell visibleItems={visibleItems} /> : <TopNavShell visibleItems={visibleItems} />
 }
